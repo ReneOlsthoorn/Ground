@@ -130,7 +130,54 @@ namespace GroundCompiler
                     EmitConversionCompatibleType(stmt.InitializerNode!, localVarSymbol.DataType);
 
                     var assemblyVarName = emitter.AssemblyVariableName(localVarSymbol, stmt.GetScope()?.Owner);
-                    emitter.StoreFunctionVariable64(assemblyVarName, localVarSymbol.DataType);
+
+                    if (stmt.InitializerNode.Properties.ContainsKey("CompressedResultWin64"))
+                    {
+                        cpu.ReserveRegister("rdx"); //emitter.PushRegister("rdx");
+                        emitter.CodeIR("mov", "rdx", $"qword [rbp-{assemblyVarName}]");
+                        int nrBytes = (int)stmt.InitializerNode.Properties["CompressedResultWin64"];
+                        if (nrBytes == 8)
+                            emitter.CodeIR("mov", "[rdx]", "rax");
+                        else if (nrBytes == 4)
+                            emitter.CodeIR("mov", "[rdx]", "eax");
+                        else if (nrBytes == 2)
+                            emitter.CodeIR("mov", "[rdx]", "ax");
+                        else if (nrBytes == 1)
+                            emitter.CodeIR("mov", "[rdx]", "al");
+                        cpu.FreeRegister("rdx");    //emitter.PopRegister("rdx");
+                    }
+                    else if (stmt.InitializerNode.Properties.ContainsKey("StructResultLinux64"))
+                    {
+                        cpu.ReserveRegister("r9");
+                        emitter.CodeIR("mov", "r9", $"qword [rbp-{assemblyVarName}]");
+                        int nrBytes = (int)stmt.InitializerNode.Properties["StructResultLinux64"];
+
+                        if (stmt.InitializerNode.Properties.ContainsKey("StructResultLinux64Float"))
+                        {
+                            if (nrBytes == 16)
+                                Compiler.Error("No implemented yet (waiting for the first usage)");
+                            else if (nrBytes == 8)
+                                emitter.CodeIR("movq", "[r9]", "xmm0");
+                            else if (nrBytes == 4)
+                                emitter.CodeIR("movd", "[r9]", "xmm0");
+                        }
+                        else
+                        {
+                            if (nrBytes == 16)
+                                Compiler.Error("No implemented yet (waiting for the first usage)");
+                            else if (nrBytes == 8)
+                                emitter.CodeIR("mov", "[r9]", "rax");
+                            else if (nrBytes == 4)
+                                emitter.CodeIR("mov", "[r9]", "eax");
+                            else if (nrBytes == 2)
+                                emitter.CodeIR("mov", "[r9]", "ax");
+                            else if (nrBytes == 1)
+                                emitter.CodeIR("mov", "[r9]", "al");
+                        }
+                        cpu.FreeRegister("r9");
+                    }
+                    else
+                        emitter.StoreFunctionVariable64(assemblyVarName, localVarSymbol.DataType);
                 }
             }
             return null;
@@ -373,6 +420,8 @@ namespace GroundCompiler
                 classStatement = needle.ObjectNode.ExprType.Properties["classStatement"] as ClassStatement;
                 if (objectNodeAsVariable != null)
                     VariableRead(objectNodeAsVariable);
+                else if (needle.ObjectNode is FunctionCall or Grouping)
+                    EmitExpression(needle.ObjectNode);
             }
 
             instVar = classStatement!.InstanceVariableNodes.Find((instVariable) => instVariable.Name.Lexeme == needle.Name.Lexeme);
@@ -784,7 +833,7 @@ namespace GroundCompiler
             }
 
             // *a  (a = int*)
-            if (exprDatatype.Contains(Datatype.TypeEnum.Pointer) && expr.Operator.Contains(TokenType.Asterisk))
+            if ((exprDatatype.Contains(Datatype.TypeEnum.Pointer) || (exprDatatype.isClass())) && expr.Operator.Contains(TokenType.Asterisk))
             {
                 emitter.LoadPointingTo((exprDatatype.Base == null) ? Datatype.Default : exprDatatype.Base);
                 return null;

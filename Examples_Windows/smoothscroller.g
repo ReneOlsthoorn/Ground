@@ -303,7 +303,7 @@ SoundtrackerInit("sound/mod/mlp desire n-tracker.mod", 127);
 
 
 function IsBallUsable(int ballIndex) : bool {
-	chipmunk.cpBodyGetPosition(cpvectPos, ballBodies[ballIndex]);
+	cpvectPos = chipmunk.cpBodyGetPosition(ballBodies[ballIndex]);
 	return (cpvectPos.x < -20.0 or cpvectPos.x > 980.0);
 }
 
@@ -393,8 +393,8 @@ while (StatusRunning)
 
 	for (b = 0; b < NR_BALLS; b++) {
 		ptr ballBody = ballBodies[b];
-		chipmunk.cpBodyGetPosition(cpvectPos, ballBody);
-		chipmunk.cpBodyGetVelocity(cpvectVel, ballBody);
+		cpvectPos = chipmunk.cpBodyGetPosition(ballBody);
+		cpvectVel = chipmunk.cpBodyGetVelocity(ballBody);
 		float angle = chipmunk.cpBodyGetAngle(ballBody);
 
 		ballDestRect[0] = cpvectPos.x;

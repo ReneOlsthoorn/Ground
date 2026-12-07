@@ -56,6 +56,13 @@ namespace GroundCompiler
             return result;
         }
 
+        public ulong TotalSize()
+        {
+            if (this.hasArrayDefinition)
+                return this.BytesToAllocate();
+            return (ulong)this.SizeInBytes;
+        }
+
         public UInt64 BytesToAllocate()
         {
             UInt64 baseSizeInBytes = (UInt64)this.Base!.SizeInBytes;
@@ -207,6 +214,6 @@ namespace GroundCompiler
         public static bool ContainsDatatype(string theType) => Cached.ContainsKey(theType);
         public static bool IsPointerType(Datatype datatype) => datatype.Contains(Datatype.TypeEnum.Pointer);
         public static bool IsFloatingPoint(Datatype datatype) => datatype.Contains(Datatype.TypeEnum.FloatingPoint);
-
+        public static bool ContainsClass(string theType) => ContainsDatatype(theType) && (Cached[theType].Contains(Datatype.TypeEnum.CustomClass));
     }
 }

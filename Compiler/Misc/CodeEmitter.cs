@@ -150,6 +150,8 @@ namespace GroundCompiler
 
         public LinearIR? getLin(ref List<object> input, int index)
         {
+            if (input.Count <= index)
+                return null;
             object obj = input[index];
             if (obj is LinearIR linObj)
                 return linObj;
@@ -1338,6 +1340,18 @@ namespace GroundCompiler
                 CodeIR("movsx", "rax", $"{cpu.RAX_Register_Sized(theType.SizeInBytes)}");
         }
 
+        public void Unindirect(int nrBytes, string indirectStr = "[rax]")
+        {
+            if (nrBytes == 8)
+                CodeIR("mov", "rax", indirectStr);
+            else if (nrBytes == 4)
+                CodeIR("mov", "eax", indirectStr);
+            else if (nrBytes == 2)
+                CodeIR("movzx", "ax", indirectStr);
+            else if (nrBytes == 1)
+                CodeIR("movzx", "al", indirectStr);
+        }
+
         public void LoadBasedIndexToCurrent(int nrBytes, string baseReg, string indexReg, Datatype targetType)
         {
             CodeIR("xor", "eax", "eax");
@@ -1352,7 +1366,7 @@ namespace GroundCompiler
             else if (nrBytes == 1 || nrBytes == 2 || nrBytes == 4 || nrBytes == 8)
                 CodeIR("mov", $"{cpu.RAX_Register_Sized(nrBytes)}", $"[{baseReg}+({indexReg}*{nrBytes})]");
             else
-                Compiler.Error($"LoadBasedIndexToCurrent: Index of {nrBytes} is not supported.");
+                Compiler.Error($"LoadBasedIndexToCurrent: Index of {nrBytes} is not supported. Make the {targetType.Name} log2, like 32, 64.");
 
             if (targetType.Contains(Datatype.TypeEnum.FloatingPoint) && (targetType.SizeInBytes == 8))
                 CodeIR("movq", "xmm0", "rax");
@@ -1375,7 +1389,7 @@ namespace GroundCompiler
             else if (nrBytes == 1 || nrBytes == 2 || nrBytes == 4 || nrBytes == 8)
                 CodeIR("lea", $"{cpu.RAX_Register_Sized(nrBytes)}", $"[{baseReg}+({indexReg}*{nrBytes})]");
             else
-                Compiler.Error($"LeaBasedIndexToCurrent: Index of {nrBytes} is not supported.");
+                Compiler.Error($"LeaBasedIndexToCurrent: Index of {nrBytes} is not supported. Make the {targetType.Name} log2, like 32, 64.");
         }
 
         public void LeaBasedIndex(int nrBytes, string baseReg, string indexReg)

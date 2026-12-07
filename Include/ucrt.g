@@ -10,6 +10,7 @@ dll ucrt function sin(float angle) : float;
 dll ucrt function cos(float angle) : float;
 dll ucrt function fabs(float value) : float;
 dll ucrt function atan2(float y, float x) : float;
+dll ucrt function atan2f(f32 y, f32 x) : f32;
 dll ucrt function sqrt(float x) : float;
 dll ucrt function fread(ptr buffer, int sizeElement, int elementCount, ptr stream) : int;  // result = nr elements loaded
 //dll ucrt function printf(string format, int value);

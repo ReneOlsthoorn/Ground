@@ -71,6 +71,10 @@ namespace GroundCompiler.Statements
             fn.FunctionStmt.Parameters.Add(new FunctionParameter("nibbles", Datatype.GetDatatype("int")));
             fn.FunctionStmt.Parent = group;
 
+            fn = group.Scope.DefineHardcodedFunction("val8", Datatype.GetDatatype("int"));
+            fn.FunctionStmt.Parameters.Add(new FunctionParameter("value", Datatype.GetDatatype("ptr")));
+            fn.FunctionStmt.Parent = group;
+
             fn = group.Scope.DefineHardcodedFunction("bswap32", Datatype.GetDatatype("int"));
             fn.FunctionStmt.Parameters.Add(new FunctionParameter("value", Datatype.GetDatatype("int")));
             fn.FunctionStmt.Parent = group;
@@ -666,7 +670,8 @@ namespace GroundCompiler.Statements
         {
             if (this.IsPacked())
                 return 0;
-            int bytesOutOfAlignment = currentIndex % sizeOfVariable;
+            int theNewSizeOfVariable = (sizeOfVariable > 8) ? 8 : sizeOfVariable;
+            int bytesOutOfAlignment = currentIndex % theNewSizeOfVariable;
             if (bytesOutOfAlignment == 0)
                 return 0;
             int toAdd = sizeOfVariable - bytesOutOfAlignment;
@@ -675,6 +680,9 @@ namespace GroundCompiler.Statements
 
         public int SizeInBytes()
         {
+            if (this.IsSizeSet())
+                return this.GetSetSize();
+
             // Every instance must be aligned on it's natural size (2,4,8) according the x64 ABI (Application Binary Interface)
             // However, a struct like BitmapFileHeader is an old format that uses no alignment.
             // When the "alignment" property is "packed", it will use no alignment. 
@@ -682,22 +690,33 @@ namespace GroundCompiler.Statements
 
             foreach (var inst in this.InstanceVariableNodes)
             {
-                int sizeOfVariable = inst.ResultType.SizeInBytes;
+                int sizeOfVariable = (int)inst.ResultType.TotalSize();
                 int sizeAddedForAlignment = this.Align(sizeOfVariable, result);
                 result += sizeAddedForAlignment;
                 result += sizeOfVariable;
             }
 
             //if (this.IsLog2())   // code generatie van niet log2 size classes gaat niet goed. Ik weiger een imul te gaan doen. De oplossing is de grootte log2 te maken.
-            result = Convert.ToInt32(System.Numerics.BitOperations.RoundUpToPowerOf2(Convert.ToUInt32(result)));
+            //result = Convert.ToInt32(System.Numerics.BitOperations.RoundUpToPowerOf2(Convert.ToUInt32(result)));
 
             return result;
         }
 
-        public bool CanBeCompressedToRegister()
+        public int SizeInBytesLog2()
         {
-            // the x64abi will compress a serie of elements if it fits in a single 64 bit register.
-            return (this.SizeInBytes() <= 8);
+            return Convert.ToInt32(System.Numerics.BitOperations.RoundUpToPowerOf2(Convert.ToUInt32(this.SizeInBytes())));
+        }
+
+        public bool CanBeCompressedToRegister_win64()
+        {
+            // the win64abi will compress a serie of elements if it fits in a single 64 bit register.
+            return this.IsStruct() && (this.SizeInBytes() <= 8);
+        }
+
+        public bool CanBeCompressedToRegister_linux64()
+        {
+            // the system v amd64 abi will compress a serie of elements if it fits in two 64 bit registers.
+            return this.IsStruct() && (this.SizeInBytes() <= 16);
         }
 
         public bool IsF32F32()
@@ -715,10 +734,26 @@ namespace GroundCompiler.Statements
             return result;
         }
 
+        public bool IsFloatingPointStruct()
+        {
+            bool result = true;
+            foreach (var inst in this.InstanceVariableNodes)
+            {
+                bool isFloat = inst.ResultType.Contains(Datatype.TypeEnum.FloatingPoint);
+                if (!isFloat)
+                    result = false;
+            }
+            return result;
+        }
+
         public void SetPacked() => this.Properties["alignment"] = "packed";
-        public void SetLog2() => this.Properties["alignment"] = "log2";
+        public void SetStruct() => this.Properties["struct"] = true;
+        public void SetSize(int theSize) => this.Properties["size"] = theSize;
+
         public bool IsPacked() => (this.Properties.ContainsKey("alignment") && ((string)this.Properties["alignment"]!) == "packed");
-        public bool IsLog2() => (this.Properties.ContainsKey("alignment") && ((string)this.Properties["alignment"]!) == "log2");
+        public bool IsSizeSet() => this.Properties.ContainsKey("size");
+        public bool IsStruct() => this.Properties.ContainsKey("struct");
+        public int GetSetSize() => (int)this.Properties["size"]!;
 
         public Scope GetScopeFromStatement() => this.Scope;
         public Token GetScopeName() => this.Name;
@@ -951,12 +986,17 @@ namespace GroundCompiler.Statements
         // size = 0 means no convertion is needed
         public int Result_RAX_Register_Size()
         {
+            if (ResultDatatype?.isClass() ?? false)
+                return 0;
+
             if (ResultDatatype != null) {
                 if (Datatype.IsFloatingPoint(ResultDatatype))
                     return 0;
                 int resultSize = ResultDatatype.SizeInBytes;
                 if (resultSize == 4 && ResultDatatype.Contains(Datatype.TypeEnum.Signed))
                     resultSize = -4;
+                if (resultSize == 2 && ResultDatatype.Contains(Datatype.TypeEnum.Signed))
+                    resultSize = -2;
                 if (ResultDatatype.Name.StartsWith("bool"))
                     resultSize = 1;
                 return resultSize;

@@ -199,6 +199,17 @@ _f_chr$:
   retn  G_STACKSPACE_1_PARAM
 
 
+value@_f_val8 equ rbp+G_PARAMETER1
+_f_val8@gc:
+  push  rbp
+  mov   rbp, rsp
+  mov   rax, qword [value@_f_val8]
+  mov	rax, [rax]
+  mov   rsp, rbp
+  pop   rbp
+  retn  G_STACKSPACE_1_PARAM
+
+
 value@_f_hex2$@gc equ rbp+G_PARAMETER1
 _f_hex2$@gc:
   push  rbp

@@ -485,7 +485,7 @@ class BitmapFileHeaderNotPacked {
     u32 bfOffBits;
 }
 BitmapFileHeaderPacked bitmapTest1;
-assert(sizeof(bitmapTest1) == 16); // het is eigenlijk 14, maar de log2 zorgt ervoor dat het naar 2^4
+assert(sizeof(bitmapTest1) == 14);
 assert(sizeof(BitmapFileHeaderNotPacked) == 16);
 
 byte justAByte = 0b10000101;
@@ -621,6 +621,22 @@ assert(i++ == 3);
 assert(i++ == 4);
 assert(tc.x++ == 3);
 assert(tc.x++ == 4);
+
+
+
+class b2BodyId struct
+{
+	i32 index1;
+	u16 world0;
+	u16 generation;
+}
+
+b2BodyId tmp;
+tmp.index1 = 1;
+
+b2BodyId[12] balls = [];
+*balls[0].index1 = 1;
+
 
 
 println("SUCCESS: unittests were completed with SUCCESS.");

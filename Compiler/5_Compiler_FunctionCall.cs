@@ -51,7 +51,7 @@ namespace GroundCompiler
         public bool Handle_Constructor()
         {
             // It is NOT a function call, but a constructor! 
-            if (functionNameVariable != null && expr.ExprType.Contains(Datatype.TypeEnum.CustomClass))
+            if (functionNameVariable != null && Datatype.ContainsClass(functionNameVariable.Name.Lexeme))
             {
                 int nrBytesToAllocate = expr.ExprType.SizeInBytes;
                 emitter.ReserveOnStack(nrBytesToAllocate);
@@ -382,6 +382,7 @@ namespace GroundCompiler
             return true;
         }
 
+
         public bool Windows_X64_ABI()
         {
             if ((dllFunctionSymbol == null) || (compiler.session.CompileForLinux))
@@ -430,7 +431,6 @@ namespace GroundCompiler
 
             int resultRAXsize = dllFunctionSymbol.FunctionStmt.Result_RAX_Register_Size();
 
-
             if (nrArguments > 0)
             {
                 InsertFastCallArgument(registerIndex++, expr.ArgumentNodes[0]);
@@ -462,13 +462,15 @@ namespace GroundCompiler
                 emitter.StackPop(extraToRelease);
             }
 
-            /* Clear the necessary bits in the rax result when the result is a C int or boolean. */
-            if (resultRAXsize == -4)
-                emitter.Codeline($"movsxd rax, eax");
-            else if (resultRAXsize == 4)
-                emitter.Codeline($"mov   eax, eax");  // a simple mov does zero fill.
-            else if (resultRAXsize == 1)
-                emitter.Codeline($"movzx rax, al");
+            ZeroOut_Normal_RAX_result(resultRAXsize);
+
+            // Check for compressed result
+            if (dllFunctionSymbol.FunctionStmt.ResultDatatype?.isClass() ?? false)
+            {
+                var classStatement = dllFunctionSymbol.FunctionStmt.ResultDatatype.Properties["classStatement"] as ClassStatement;
+                if (classStatement != null && classStatement.CanBeCompressedToRegister_win64())
+                    this.expr.Properties["CompressedResultWin64"] = classStatement.SizeInBytes();
+            }
 
             return true;
         }
@@ -511,13 +513,13 @@ namespace GroundCompiler
 
                 if (fPar.Properties.ContainsKey(FunctionParameterPropKey.LinuxOneRegisterParameter))
                 {
-                    PushLinuxOneRegisterParameter();
+                    PushLinuxOneRegisterParameter(arg, fPar.TheType.SizeInBytes);
                     continue;
                 }
 
                 if (fPar.Properties.ContainsKey(FunctionParameterPropKey.LinuxTwoRegisterParameter))
                 {
-                    PushLinuxTwoRegisterParameter();
+                    PushLinuxTwoRegisterParameter(arg, fPar.TheType.SizeInBytes);
                     continue;
                 }
 
@@ -571,8 +573,6 @@ namespace GroundCompiler
             string groupName = (string)dllFunctionSymbol.FunctionStmt.Properties["group"];
             string functionName = (string)dllFunctionSymbol.FunctionStmt.Name.Lexeme;
 
-            int resultRAXsize = dllFunctionSymbol.FunctionStmt.Result_RAX_Register_Size();
-
             foreach (string reg in lpm.registerAllocation)
             {
                 compiler.cpu.ReserveRegister(reg);
@@ -598,18 +598,42 @@ namespace GroundCompiler
             if (lpm.totalStackByteSize > 0)
                 emitter.FreeOnRSP(lpm.totalStackByteSize);
 
-            /* Clear the necessary bits in the rax result when the result is a C int or boolean. */
-            if (resultRAXsize == -4)
-                emitter.Codeline($"movsxd rax, eax");
-            else if (resultRAXsize == 4)
-                emitter.Codeline($"mov   eax, eax");  // a simple mov does zero fill.
-            else if (resultRAXsize == 1)
-                emitter.Codeline($"movzx rax, al");
+            int resultRAXsize = dllFunctionSymbol.FunctionStmt.Result_RAX_Register_Size();
+            ZeroOut_Normal_RAX_result(resultRAXsize);
+
+            // Check for compressed result
+            if (dllFunctionSymbol.FunctionStmt.ResultDatatype?.isClass() ?? false)
+            {
+                var classStatement = dllFunctionSymbol.FunctionStmt.ResultDatatype.Properties["classStatement"] as ClassStatement;
+                if (classStatement != null && classStatement.CanBeCompressedToRegister_linux64())
+                {
+                    this.expr.Properties["StructResultLinux64"] = classStatement.SizeInBytes();
+                    if (classStatement.IsFloatingPointStruct())
+                        this.expr.Properties["StructResultLinux64Float"] = true;
+                }
+            }
 
             lpm.RetrieveLargerResult();
 
             return true;
         }
+
+
+        public void ZeroOut_Normal_RAX_result(int resultRAXsize = 0)
+        {
+            /* Clear the necessary bits in the rax result when the result is a C int or boolean. */
+            if (resultRAXsize == -4)
+                emitter.CodeIR("movsxd", "rax", "eax");
+            else if (resultRAXsize == 4)
+                emitter.CodeIR("mov", "eax", "eax");  // a simple mov does zero fill.
+            else if (resultRAXsize == -2)
+                emitter.CodeIR("movsxd", "rax", "ax");
+            else if (resultRAXsize == 2)
+                emitter.CodeIR("movzx", "rax", "ax");
+            else if (resultRAXsize == 1)
+                emitter.CodeIR("movzx", "rax", "al");
+        }
+
 
         public void InsertFastCallArgument(int index, Expression expr)
         {
@@ -662,47 +686,57 @@ namespace GroundCompiler
         // The X64 ABI doesn't want a pointer if the struct can be compressed to an 8 byte value.
         public void EmitCompressedParameters(Expression? arg, Scope? scope)
         {
-            if (arg is Variable argVariable && argVariable.ExprType.Contains(Datatype.TypeEnum.CustomClass) && arg.ExprType.SizeInBytes <= 8)
+            if (arg != null && !arg.ExprType.Contains(Datatype.TypeEnum.CustomClass))
+                return;
+
+            if (arg is GroundCompiler.Expressions.ArrayAccess or GroundCompiler.Expressions.FunctionCall)
+                return;
+
+            if (arg is Variable argVariable)
             {
-                var classStatement = argVariable.ExprType.Properties["classStatement"] as ClassStatement;
-                if (classStatement != null && classStatement.CanBeCompressedToRegister())
-                {
-                    if (classStatement.IsF32F32())
-                    {
-                        emitter.Codeline("mov   rax, [rax]");
-                        //de variabele naar de class staat in rax.
-                        //uiteindelijk moet rax de compressed_one_register bevatten.
-                        //ieder element van de class gaat naar de stack
-                    }
-                }
+                var classStatement = arg.ExprType.Properties["classStatement"] as ClassStatement;
+                if (classStatement != null && classStatement.CanBeCompressedToRegister_win64())
+                    emitter.Unindirect(classStatement.SizeInBytes());   // mov rax, [rax]
             }
-            else if (arg.ExprType.Contains(Datatype.TypeEnum.CustomClass) && arg.ExprType.SizeInBytes <= 8)
-            {
-                emitter.Codeline("mov   rax, [rax]");
-            }
+            else
+                Compiler.Error("not an arg? in EmitCompressedParameters");
         }
 
 
-        public void PushLinuxOneRegisterParameter()
+        public void PushLinuxOneRegisterParameter(Expression? arg, int sizeInBytes)
         {
-            compiler.cpu.ReserveRegister("r11");
-            emitter.Codeline("mov   r11, [rax]");
-            emitter.Codeline("push  r11");
-            compiler.cpu.FreeRegister("r11");
-            emitter.StackPush();
+            if (arg != null && !arg.ExprType.Contains(Datatype.TypeEnum.CustomClass))
+                return;
+
+            if (arg is Variable argVariable)
+                emitter.Unindirect(sizeInBytes);   // mov rax, [rax]
+            else if (arg is GroundCompiler.Expressions.ArrayAccess or GroundCompiler.Expressions.FunctionCall) { }
+            else
+                Compiler.Error("not an arg? in PushLinuxOneRegisterParameter");
+
+            emitter.Push();
         }
 
 
-        public void PushLinuxTwoRegisterParameter()
+        public void PushLinuxTwoRegisterParameter(Expression? arg, int sizeInBytes)
         {
-            compiler.cpu.ReserveRegister("r11");
-            emitter.Codeline("mov   r11, [rax+8]");
-            emitter.Codeline("push  r11");
-            emitter.StackPush();
-            emitter.Codeline("mov   r11, [rax]");
-            emitter.Codeline("push  r11");
-            emitter.StackPush();
-            compiler.cpu.FreeRegister("r11");
+            if (arg != null && !arg.ExprType.Contains(Datatype.TypeEnum.CustomClass))
+                return;
+
+            if (arg is Variable argVariable) {
+                compiler.cpu.ReserveRegister("r11");
+                emitter.CodeIR("mov", "r11", "rax");
+                emitter.Unindirect(sizeInBytes - 8, "[rax+8]");
+                emitter.Push();
+                emitter.CodeIR("mov", "rax", "r11");
+                emitter.Unindirect(8);
+                emitter.Push();
+                compiler.cpu.FreeRegister("r11");
+            }
+            else if (arg is GroundCompiler.Expressions.ArrayAccess or GroundCompiler.Expressions.FunctionCall)
+                Compiler.Error("Arrays always contain 1,2,4 or 8 bytes of value. 16-byte values are not allowed.");
+            else
+                Compiler.Error("not an arg? in PushLinuxOneRegisterParameter");
         }
     }
 }

@@ -110,7 +110,7 @@ public class LinuxAbiParameterManager
                 int nrBytes = dt.SizeInBytes;
                 if (nrBytes <= 8)
                 {
-                    par.Properties[FunctionParameterPropKey.LinuxOneRegisterParameter] = true;
+                    par.Properties[FunctionParameterPropKey.LinuxOneRegisterParameter] = nrBytes;
                     var classStatement = dt.Properties["classStatement"] as ClassStatement;
                     var varStList = classStatement!.InstanceVariableNodes;
                     bool willBeFloatParameter = true;
@@ -127,7 +127,7 @@ public class LinuxAbiParameterManager
                 }
                 else if (nrBytes > 8 && nrBytes <= 16)
                 {
-                    par.Properties[FunctionParameterPropKey.LinuxTwoRegisterParameter] = true;
+                    par.Properties[FunctionParameterPropKey.LinuxTwoRegisterParameter] = nrBytes;
                     var classStatement = dt.Properties["classStatement"] as ClassStatement;
                     var varStList = classStatement!.InstanceVariableNodes;
                     bool willBeFloatParameter = true;

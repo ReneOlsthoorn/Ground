@@ -67,7 +67,7 @@ the game Bertus should compile and run.
 ### How to run Ground on Linux / Manjaro
 Ground needs several libraries and packages. The following packages need to be installed on Manjaro:
 * sudo pacman -S nasm
-* other needed libraries are: dotnet-sdk, base-devel, sdl3_image, sdl3_mixer, raylib
+* other needed libraries are: dotnet-sdk, base-devel, sdl3_image, sdl3_mixer, raylib, box2d
 
 The `Examples` folder contains the programs that work both Windows and Linux. A good IDE to use for compiling and 
 running Ground is `Rider` by Jetbrains. It is free for non-commercial usage.
@@ -116,7 +116,8 @@ is also possible as can be seen in the sudoku.g example. See the Chess example o
 ### GPU programming
 High performance computing also includes the Graphics Processing Unit(GPU) with its many cores. Ground uses `raylib`
 to compile and execute GPU shaders. For graphics effects that calculate every pixel on the screen, you best use GPU shaders.
-The CPU is fast enough to do the work, but the memory bus delay is the bottleneck. See the [snippet_circles](https://github.com/ReneOlsthoorn/Ground/blob/master/Examples/snippet_circles.g) example, which
+The CPU is fast enough to do the work, but the memory bus delay is the bottleneck. 
+See the [snippet_circles](https://github.com/ReneOlsthoorn/Ground/blob/master/Examples/snippet_circles.g) example, which
 is an effect done with the CPU. For that example to run smoothly, I had to precalculate values and delegate the workload 
 to 3 threads. That kind of plumbing code makes the simple effect hard to read.  
 Now look at [gpu_circles](https://github.com/ReneOlsthoorn/Ground/blob/master/Examples/gpu_circles.g) example, which is the 
@@ -148,13 +149,13 @@ The following libraries can be seen in examples:
 #library ucrt ucrtbase.dll
 #library sidelib GroundSideLibrary.dll
 #library glm libcglm-0.dll
-#library chipmunk libchipmunk.dll
 #library libcurl libcurl-x64.dll
 
 #library raylib raylib.dll raylib
 #library sdl3 sdl3.dll SDL3
 #library sdl3_image sdl3_image.dll SDL3_image
 #library sdl3_mixer SDL3_mixer.dll SDL3_mixer
+#library box2d libbox2d.dll box2d
 ```
 The second parameter is the Windows DLL name, third parameter is the Linux library name.
 
@@ -222,7 +223,8 @@ In `smoothscroller.g`, you see a lot of examples of mixing ground and assembly.
 When creating an array, the memory will be reserved on the stack. For instance when you have `byte[40] array = [];`, 
 array refers to the address of the array which will point to an array of 40 bytes. Defining a Class with variables will
 align the variables at their natural alignment. So an 64-bit int defined after a byte will skip 7 bytes. This can be
-prevented. Use `packed` after the Classes name for that.  
+prevented. Use `packed` after the Classes name for that. Array must have an element size of 1,2,4 or 8. Solve other 
+element sizes with an array that contains pointers to bigger objects.  
 
 ### Only 64-bit
 The `AMD Opteron` in 2003 was the first x86 processor to get 64-bit extensions. Although `AMD` was much smaller than 
@@ -243,25 +245,12 @@ so that will be the future.
 * You can only declare Classes at the root level. Inner classes are not supported.
 * To clean up your code, methods and variables can be easily stored in a separate file that you include in the main sourcefile.
 * During development of your shader, use the `console` template to be able to see the logging of the GLSL compiler. Also don't use fullscreen, because in the case your code crashes the desktop is not restored.
-* The Chipmunk physics DLL had to be manually build, because a change in GCC caused it to fail when two bodies collide. To correctly build it, -fno-finite-math-only must be used.
-These steps were done: I checked out the sourcecode and created a directory called build. Into this directory I 
-created the make files like this: 
-`cmake .. -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS_RELEASE="-s" -DBUILD_STATIC=ON`  
-In the CMakeLists.txt, I included: `target_link_options(chipmunk PRIVATE -static)` as the last line, to prevent 
-the libwinpthread loadtime dependency. After that build the library with `cmake --build .` and the `libchipmunk.dll` 
-is created in build\src.
 * At this moment, Ground does not support namespaces, so use a prefix in front of your classname when you reuse the class in different projects.
 * Although float is a 64 bit datatype in Ground, 32 bit float literals can be described with an 'f' behind the value (like 0.0f). 0.0f32 would just look too confusing.
 
 ### On Windows: Debugging Ground code in x64dbg:
-In `Program>>Generate_x64dbg_EXE` you see that the Ground compiler can generate a comments database for your .EXE 
-file in x64dbg. Set `GenerateDebugInformation = true` in the CompilationSession and check if the 
-`Program>>x64dbgDbFolder` is set correct for your system.  
-In x64dbg check if the `Disable Database Compression` is active in `Options / Preferences`. In Events, consider making 
-only `Entry Breakpoint` active.  
-When it is all done, the original generated code is seen as comments in x64dbg when you load the .EXE file.  
-To easily reach a certain code location, you can use `asm{  nop}` to generate a nop instruction. In x64dbg, you 
-go to `View / Comments`. In the window, search for "nop" and double click the instruction to go to the location. 
+To reach a certain code location, you can use `asm{  nop}` in Ground to generate a nop instruction. In x64dbg, use ctrl-f 
+an type `nop`. It will show you the location and double click the instruction to go to the location. 
 Set the breakpoint there.  
 On Linux, you can use `edb` as a debugger.
 
@@ -448,37 +437,22 @@ DLLs must be downloaded, like SDL3 and libmikmod. Microsoft is a trillion dollar
 for 30 years, but for loading a JPG I need a downloaded DLL... Windows is pretty much an empty shell.
 
 ### Looking for a high performance programming language with inline assembly.
-Inserting assembly is a high performance feature. So, let's look at high performance languages then. There are many 
-to choose from these days. C# and Java can be skipped because they are both positioned as productivity languages.  
-Let's start with the `V language`. It has no garbage collection and transpiles to C. Unfortunately there is no focus on 
-assembly in V.  
-Second language: `Beef`. No garbage collector. C# look-a-like approach with it's own IDE. The backend is `LLVM`, so 
-unfortunately no easy assembly.  
-Third language: `Odin`. But same as Beef, it uses the LLVM backend. Odin positions itself as a general purpose language. 
-Well, for general purpose software I would recommend C# or Kotlin because they are fast enough (for instance, C# can do 
-parallel execution) and have the most libraries available for all kinds of tasks. Microsoft and Java are dominating. 
-Also in the job market.  
-`Python` is slower but that's no problem for a scripting language. It can connect to native compiled libraries with 
-relative ease. I used to do python in 2003-2004 with Python 2.2 and 2.3 and I loved it. It was very easy to make an 
-application with wxWindows. But the GIL always felt problematic. No blame to Guido for that, because single threading 
-is natural in a scripting language.  
-By the way: a very interesting general purpose programming language is `Pharo` Smalltalk. Everything is an object in 
-Smalltalk and the code editor is available in the image. I used to be a `Smalltalk` programmer from 1997-2002 and I 
-still love the language and environment.  
-But, back to our search for a high performance language: 
-`BlitzBasic` supports inline assembly. But wait... it is 32 bit and the author is dead. 
-`BlitzMax` has an LLVM backend that does not support easy assembly language. 
-`Wren` is a scriping language, 
-`Nim` transpiles to C. 
-`Zen C` offers inline assemby blocks, so that looks good. Is there a Windows version yet? 
-`Dart` has a garbage collector and is busy with flutter and has no focus on high performance. 
-`Go` also has a garbage collector, but a small one. A high performance garbage collector can be faster than 
-reference counting. Unfortunately Go does not support inline assembly. `Go` is a systems programming language and 
-those languages want to abstract the CPU away.  
-`Rust` has a LLVM backend, so no easy assembly. The same for `Zig`. The same for `Crystal`. In Crystal, I coded a 
-"Hello, World!". It was 660k and used VCRUNTIME140.dll, gc.dll and iconv-2.dll. So, apart from the 
-VC-redistributable, you also must ship two extra DLLs to make your "Hello, World!" run on a modern PC. That's 
-not convenient to say it nice.  
+Inserting assembly is a high performance feature. So, let's look at high performance languages. There are many 
+to choose from these days. C#, Java, Smalltalk, Pharo and Python can be skipped because they are positioned as productivity languages with garbage collector.  
+* `V language` : Transpiles to C and had no garbage collection. No focus on assembly in V.
+* `Beef` : No garbage collector. C# look-a-like approach with it's own IDE. The backend is `LLVM`, so unfortunately no easy assembly.
+* `Odin` : Also uses the LLVM backend. Odin positions itself as a general purpose language.
+* `BlitzBasic` : supports inline assembly. But wait... it is 32 bit and the author is dead.
+* `BlitzMax` : has an LLVM backend that does not support easy assembly language.
+* `Wren` : is a scriping language.
+* `Nim` : transpiles to C.
+* `Goose` : transpiles to C.
+* `Zen C` : offers inline assemby blocks, so that looks good. Is there a Windows version yet?
+* `Dart` : has a garbage collector and is busy with flutter and has no focus on high performance.
+* `Go` also has a garbage collector, but a small one. A high performance garbage collector can be faster than reference counting. Unfortunately Go does not support inline assembly. `Go` is a systems programming language and those languages want to abstract the CPU away.
+* `Rust` : has a LLVM backend, so no easy assembly.
+* `Zig` : LLVM backend.
+* `Crystal` : LLVM backend. I coded a "Hello, World!". It was 660k and used VCRUNTIME140.dll, gc.dll and iconv-2.dll.
 So, now you understand why `Ground` is necessary :-)  
 There is only one CPU in your PC. Get a grip on it and let it dance!
 
@@ -545,7 +519,7 @@ browser which transfers data to Microsoft and Ads in the start menu. It is simpl
 know that Google became popular for not having ads in their startpage like Altavista?  
 Microsoft also has keys to unlock your bitlocker. [They give them to the FBI.](https://www.forbes.com/sites/thomasbrewster/2026/01/22/microsoft-gave-fbi-keys-to-unlock-bitlocker-encrypted-data/)  
 
-### The Fall of Windows: Smart App Control: No homebrew anymore!
+### The Fall of Windows: Smart App Control: No homebrew anymore.
 Microsoft has a new feature in Windows 11 called Smart App Control. This is a gatekeeper for executables, 
 preventing unrecognized programs from running. Apple already has this feature.  
 Several services that I created myself would not run on Windows 11. After investigation, I noticed that the Smart
@@ -556,7 +530,7 @@ Many users want freedom and are looking at Linux. Most definately the users that
 that Windows 11 requires will be looking for a new OS.
 
 ### My move to Linux / Manjaro
-If you read this document, you'll notice that I'm grateful for the past of Windows, but was highly frustrated by its state 
+If you read this document, you'll notice that I'm grateful for the past of Windows, but was highly frustrated by the state 
 in 2026. As a result, in July 2026 I gave Linux a try and that exceeded my expectations. At this moment I use Manjaro, a stable 
 OS that is able to run Steam. It is derived from Arch which offers rolling releases.
 
@@ -737,4 +711,8 @@ Games Bertus, Bugs, HighNoon, Snake and most raylib examples made working for Li
 knocked over and tranformed into a class that has different methods for internal function calls, winX64 and linux 
 system calls. New keyword: `volatile`. Use it to prevent the optimizer from caching the value. Normally, when
 you change a variable in an asm-block, you define the variable as volatile. The emitter now accepts Linear IR objects, 
-so Ground can do peephole optimizations with them. The results are great! The generated code is smaller and thus faster.
+so Ground can do peephole optimizations with them. The results are great! The generated code is smaller and thus faster.  
+2026.12: Replaced Chipmunk with Box2d. Chipmunk has a freezing issue in several builds on Linux and MSYS2 on Window. 
+Due to this problem I also had to build my own Chipmunk.dll on Windows, which makes the resource.zip big. Chipmunk must be
+compiled with "-ffast-math -fno-finite-math-only". After debugging another day, I removed the complete library and went to
+Box2d.

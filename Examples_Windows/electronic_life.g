@@ -260,7 +260,7 @@ CpVect cpvectPos;
 CpVect cpvectVel;
 
 function ShouldBallBeHidden(int ballIndex) : bool {
-	chipmunk.cpBodyGetPosition(cpvectPos, ballBodies[ballIndex]);
+	cpvectPos = chipmunk.cpBodyGetPosition(ballBodies[ballIndex]);
 	return (cpvectPos.x < -20.0 or cpvectPos.x > 1300.0 or cpvectPos.y < -20.0 or cpvectPos.y > 740.0);
 }
 function RemoveAllBallShapes() {
@@ -419,7 +419,7 @@ while (StatusRunning)
 			continue;
 		}
 
-		chipmunk.cpBodyGetPosition(cpvectPos, ballBodies[b]);
+		cpvectPos = chipmunk.cpBodyGetPosition(ballBodies[b]);
 		cpv.x = 50.0;	// 60.0
 		cpv.y = 100.0;	// 120.0
 		if ((cpvectPos.x < 550.0 and cpvectPos.x > 530.0) and cpvectPos.y < 250.0) {
@@ -451,8 +451,8 @@ while (StatusRunning)
 			continue;
 
 		ptr ballBody = ballBodies[b];
-		chipmunk.cpBodyGetPosition(cpvectPos, ballBody);
-		chipmunk.cpBodyGetVelocity(cpvectVel, ballBody);
+		cpvectPos = chipmunk.cpBodyGetPosition(ballBody);
+		cpvectVel = chipmunk.cpBodyGetVelocity(ballBody);
 		float angle = chipmunk.cpBodyGetAngle(ballBody);
 
 		fontDestRect[0] = cpvectPos.x;
@@ -471,7 +471,7 @@ while (StatusRunning)
 	for (b in (CUBE_SIZE-1)..0)
 	{
 		ptr cubePointBody = cubePointBodies[b];
-		chipmunk.cpBodyGetPosition(cpvectPos, cubePointBody);
+		cpvectPos = chipmunk.cpBodyGetPosition(cubePointBody);
 		ballDestRect[0] = cpvectPos.x;
 		ballDestRect[1] = SCREEN_HEIGHT - cpvectPos.y;
 		sdl3.SDL_RenderTextureRotated(renderer, ballTexture, ballSrcRect, ballDestRect, 0.0, null, g.SDL_FLIP_NONE);

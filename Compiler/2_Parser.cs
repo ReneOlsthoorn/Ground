@@ -685,15 +685,26 @@ namespace GroundCompiler
         {
             var name = Consume(TokenType.Identifier, "Expect class name before body.");
             bool isPacked = false;
-            bool isLog2 = false;
+            bool isSizeSet = false;
+            bool isStruct = false;
 
-            if (Check(TokenType.Identifier))
+            int theSize = 0;
+            while (!Check(TokenType.LeftBrace))
             {
-                var alignment = Consume(TokenType.Identifier);
-                if (alignment.Lexeme.ToLower() == "packed")
-                    isPacked = true;
-                if (alignment.Lexeme.ToLower() == "log2")
-                    isLog2 = true;
+                if (Check(TokenType.Identifier))
+                {
+                    var alignmentOrSize = Consume(TokenType.Identifier);
+                    if (alignmentOrSize.Lexeme.ToLower() == "packed")
+                        isPacked = true;
+                    if (alignmentOrSize.Lexeme.ToLower() == "size")
+                    {
+                        Token token = NextToken();
+                        theSize = Convert.ToInt32(token.Value!);
+                        isSizeSet = true;
+                    }
+                    if (alignmentOrSize.Lexeme.ToLower() == "struct")
+                        isStruct = true;
+                }
             }
 
             Consume(TokenType.LeftBrace, "Expect '{' before class body.");
@@ -715,8 +726,10 @@ namespace GroundCompiler
             var clsStmt = new ClassStatement(name, instanceVariables, methods);
             if (isPacked)
                 clsStmt.SetPacked();
-            if (isLog2)
-                clsStmt.SetLog2();
+            if (isSizeSet)
+                clsStmt.SetSize(theSize);
+            if (isStruct)
+                clsStmt.SetStruct();
 
             if (Datatype.ContainsDatatype(clsStmt.Name.Lexeme))
                 Compiler.Error($"Class {clsStmt.Name.Lexeme} already declared!");

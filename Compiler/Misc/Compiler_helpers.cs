@@ -241,6 +241,10 @@ namespace GroundCompiler
             {
                 EmitExpression(expr.ObjectNode);
             }
+            else if (expr.ObjectNode is FunctionCall or Grouping)
+            {
+                EmitExpression(expr.ObjectNode);
+            }
 
             string instVarReg = cpu.GetTmpRegister();
             emitter.Codeline($"mov   {instVarReg}, rax");

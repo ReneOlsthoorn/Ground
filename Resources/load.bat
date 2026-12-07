@@ -1,6 +1,21 @@
 @echo off
 
 
+rem This .bat file is for loading the Windows DLLs.
+rem MSYS2 packages can be found using: https://packages.msys2.org/packages
+
+
+rem  *** FASM2 ***
+set THEFILE="fasm2.zip"
+if exist %THEFILE% (
+  echo File %THEFILE% already exists. Skipping download.
+) else (
+  echo Downloading %THEFILE%...
+  curl -L -o %THEFILE% "https://flatassembler.net/fasm2.zip"
+)
+mkdir fasm2
+tar -xf %THEFILE% -C fasm2
+
 rem  *** SDL3.dll ***
 set THEFILE="SDL3-win32-x64.zip"
 if exist %THEFILE% (
@@ -55,7 +70,7 @@ if exist %THEFILE% (
   echo File %THEFILE% already exists. Skipping download.
 ) else (
   echo Downloading %THEFILE%...
-  curl -L -o %THEFILE% "https://github.com/facebook/zstd/releases/latest/download/zstd-v1.5.7-win64.zip"
+  curl -L -o %THEFILE% "https://github.com/meta/zstd/releases/download/v1.5.7/zstd-v1.5.7-win64.zip"
 )
 tar -xf %THEFILE%
 move zstd-v1.5.7-win64\zstd.exe .
@@ -126,20 +141,52 @@ rmdir /s /q libcglm
 del /Q /F libcglm.tar
 
 
-rem  *** libchipmunk.dll ***
-rem set THEFILE="libchipmunk.tar.zst"
-rem if exist %THEFILE% (
-rem   echo File %THEFILE% already exists. Skipping download.
-rem ) else (
-rem   echo Downloading %THEFILE%...
-rem   curl -L -o %THEFILE% "https://mirror.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-chipmunk-7.0.3-2-any.pkg.tar.zst"
-rem )
-rem zstd.exe -df %THEFILE%
-rem mkdir libchipmunk
-rem tar -xf libchipmunk.tar -C libchipmunk
-rem move libchipmunk\ucrt64\bin\libchipmunk.dll .
-rem rmdir /s /q libchipmunk
-rem del /Q /F libchipmunk.tar
+rem  *** libbox2d.dll ***
+set THEFILE="libbox2d.tar.zst"
+if exist %THEFILE% (
+  echo File %THEFILE% already exists. Skipping download.
+) else (
+  echo Downloading %THEFILE%...
+  curl -L -o %THEFILE% "https://mirror.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-box2d-3.2.0-1-any.pkg.tar.zst"
+)
+zstd.exe -df %THEFILE%
+mkdir libbox2d
+tar -xf libbox2d.tar -C libbox2d
+move libbox2d\ucrt64\bin\libbox2d.dll .
+rmdir /s /q libbox2d
+del /Q /F libbox2d.tar
+
+
+rem  *** libgcc.dll (needed for box2d) ***
+set THEFILE="libgcc.tar.zst"
+if exist %THEFILE% (
+  echo File %THEFILE% already exists. Skipping download.
+) else (
+  echo Downloading %THEFILE%...
+  curl -L -o %THEFILE% "https://mirror.msys2.org/mingw/mingw64/mingw-w64-x86_64-libgcc-16.2.0-7-any.pkg.tar.zst"
+)
+zstd.exe -df %THEFILE%
+mkdir libgcc
+tar -xf libgcc.tar -C libgcc
+move libgcc\mingw64\bin\libgcc_s_seh-1.dll .
+rmdir /s /q libgcc
+del /Q /F libgcc.tar
+
+
+rem  *** libwinpthread.dll (needed for box2d) ***
+set THEFILE="libwinpthread.tar.zst"
+if exist %THEFILE% (
+  echo File %THEFILE% already exists. Skipping download.
+) else (
+  echo Downloading %THEFILE%...
+  curl -L -o %THEFILE% "https://mirror.msys2.org/mingw/mingw64/mingw-w64-x86_64-libwinpthread-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst"
+)
+zstd.exe -df %THEFILE%
+mkdir libwinpthread
+tar -xf libwinpthread.tar -C libwinpthread
+move libwinpthread\mingw64\bin\libwinpthread-1.dll .
+rmdir /s /q libwinpthread
+del /Q /F libwinpthread.tar
 
 
 rem  *** stockfish-windows-x86-64-avx2.exe ***  This is the worlds best Chess engine.

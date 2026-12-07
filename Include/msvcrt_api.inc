@@ -20,6 +20,7 @@
           msvcrt_free,   'free', \
           msvcrt_sin,    'sin', \
           msvcrt_atan2,  'atan2', \
+          msvcrt_atan2f,  'atan2f', \
           msvcrt_cos,    'cos', \
           msvcrt_rand,   'rand', \
           msvcrt_srand,  'srand', \
