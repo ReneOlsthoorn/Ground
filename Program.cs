@@ -131,6 +131,10 @@ namespace GroundCompiler
             string outputAsmFilepath = $"{outputFilepath}.asm";
 
             File.WriteAllText(outputAsmFilepath, theSession.GeneratedCode);
+			
+            if (theSession.IsCurrentlyOnWindows && theSession.CompileForLinux)
+                return; // Compiling for Linux on Windows does not need to go further then code generation.	
+			
             Console.WriteLine("*** Start assembler.");
 
             string assemblerFilename = "";

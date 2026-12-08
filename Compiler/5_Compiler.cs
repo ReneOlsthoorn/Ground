@@ -187,7 +187,7 @@ namespace GroundCompiler
         public object? VisitorReturn(ReturnStatement stmt)
         {
             if (stmt.ReturnValueNode is ThisExpression thisExpr)
-                emitter.Codeline("mov   rax, [rbp+G_PARAMETER_THIS]");
+                emitter.CodeIR("mov", "rax", "[rbp+G_PARAMETER_THIS]");
             else
                 EmitExpression(stmt.ReturnValueNode);
 
@@ -451,7 +451,7 @@ namespace GroundCompiler
                 EmitExpression(needle.ObjectNode);
 
             string instVarReg = cpu.GetTmpRegister();
-            emitter.Codeline($"mov   {instVarReg}, rax");
+            emitter.CodeIR("mov", $"{instVarReg}", "rax");
             emitter.LoadInstanceVar($"{instVar.Name.Lexeme}@{classStatement.Name.Lexeme}", instVarReg, instVar.ResultType);
             cpu.FreeRegister(instVarReg);
 
@@ -485,7 +485,7 @@ namespace GroundCompiler
             {
                 storeCurrentReg = cpu.GetRestoredRegister();
                 emitter.PushRegister(storeCurrentReg);      //save the restored register
-                emitter.Codeline($"mov   {storeCurrentReg}, rax");
+                emitter.CodeIR("mov", $"{storeCurrentReg}", "rax");
             }
 
             ClassStatement? classStatement = null;
@@ -534,7 +534,7 @@ namespace GroundCompiler
                 ArrayAccess(objectNodeAsArray!, addressOf: true);
 
             if (storeCurrent)
-                emitter.Codeline($"mov   rax, {storeCurrentReg}");
+                emitter.CodeIR("mov", "rax", $"{storeCurrentReg}");
 
             string instVarReg = cpu.GetTmpRegister();
             emitter.StoreCurrent(instVarReg);

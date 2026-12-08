@@ -57,13 +57,13 @@
 #define PIXELFORMAT_COMPRESSED_ASTC_8x8_RGBA  24  // 2 bpp
 
 
-class raylib_Vector2 {
+class raylib_Vector2 struct {
 	f32 x;
 	f32 y;
 }
 
 
-class raylib_Shader {
+class raylib_Shader struct {
     u32 id;         // Shader program id
     int* locs;      // Shader locations array (RL_MAX_SHADER_LOCATIONS)
 }
@@ -93,7 +93,7 @@ class raylib_RenderTexture {
 }
 
 
-class raylib_Color {
+class raylib_Color struct {
     u8 r;        // Color red value
     u8 g;        // Color green value
     u8 b;        // Color blue value
@@ -110,7 +110,7 @@ class raylib_Image {
 }
 
 
-class raylib_Rectangle {
+class raylib_Rectangle struct {
     f32 x;                // Rectangle top-left corner position x
     f32 y;                // Rectangle top-left corner position y
     f32 width;            // Rectangle width

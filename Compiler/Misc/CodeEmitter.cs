@@ -28,7 +28,7 @@ namespace GroundCompiler
 
         public string InstructionPadded
         {
-            get { return Instruction.PadRight(6); }
+            get { return Instruction.PadRight(5); }
         }
 
         public override string ToString()
@@ -36,9 +36,9 @@ namespace GroundCompiler
             if ((DestinationOperand == null) && (SourceOperand == null))
                 return $"  {InstructionPadded}\r\n";
             if ((DestinationOperand != null) && (SourceOperand == null))
-                return $"  {InstructionPadded}{this.DestinationOperand}\r\n";
+                return $"  {InstructionPadded} {this.DestinationOperand}\r\n";
             if ((DestinationOperand != null) && (SourceOperand != null))
-                return $"  {InstructionPadded}{this.DestinationOperand}, {this.SourceOperand}\r\n";
+                return $"  {InstructionPadded} {this.DestinationOperand}, {this.SourceOperand}\r\n";
             return "";
         }
 
@@ -375,16 +375,16 @@ namespace GroundCompiler
             else
                 Writeline($"{key} = {value}");
         }
-        public void Codeline(string text) { Writeline($"  {text}"); }
         public LinearIR CodeIR(string? instr, string? op1 = null, string? op2 = null)
         {
+            //if (instr == "mov" && op1 == "[rdx]" && op2 == "rax") { int breakpoint = 1; }
             LinearIR ir = new LinearIR(instr, op1, op2);
             generatedCode.Add(ir);
             return ir;
         }
         public string NewLabel() { return $"L{labelCounter++}"; }
 
-        public void EmitNOP() => Codeline("nop");
+        public void EmitNOP() => CodeIR("nop");
 
         public void EmitLiteralFloat64(List<Float64ConstantSymbol> globalLiteralFloats)
         {
@@ -592,7 +592,7 @@ namespace GroundCompiler
         public void FreeOnRSP(int size)
         {
             if (size > 0)
-                Codeline($"add   rsp, 0x{size.ToString("x")}");
+                CodeIR("add", "rsp", $"0x{size.ToString("x")}");
         }
 
         public void PopFloat(string? register = null)
@@ -600,8 +600,8 @@ namespace GroundCompiler
             string usedRegister = "xmm0";
             if (register != null)
                 usedRegister = register;
-            Codeline($"movq  {usedRegister}, qword [rsp]");
-            Codeline($"add   rsp, 8");
+            CodeIR("movq", $"{usedRegister}", "qword [rsp]");
+            CodeIR("add", "rsp", "8");
             StackAdd();
         }
 
@@ -610,12 +610,12 @@ namespace GroundCompiler
             // rax will contain the ptr to the new stack string.
             cpu.ReserveRegister("rcx");
             cpu.ReserveRegister("rdx");
-            Codeline("mov   rcx, rax");
-            Codeline("pop   rdx");
+            CodeIR("mov", "rcx", "rax");
+            CodeIR("pop", "rdx");
             StackPop();
             FramePosition += 256;
-            Codeline($"lea   rax, [rbp-{FramePosition}]");
-            Codeline("call  AddCombinedStrings");       // rcx wijst naar eerste string, rdx wijst naar tweede string
+            CodeIR("lea", "rax", $"[rbp-{FramePosition}]");
+            CodeIR("call", "AddCombinedStrings");       // rcx wijst naar eerste string, rdx wijst naar tweede string
             cpu.FreeRegister("rdx");
             cpu.FreeRegister("rcx");
         }
@@ -633,9 +633,9 @@ namespace GroundCompiler
                 var floatReg = cpu.GetTmpFloatRegister();
                 PopFloat($"{floatReg}");
                 if (conversionDatatype.SizeInBytes == 4)
-                    Codeline($"addss xmm0, {floatReg}");
+                    CodeIR("addss", "xmm0", $"{floatReg}");
                 else
-                    Codeline($"addsd xmm0, {floatReg}");
+                    CodeIR("addsd", "xmm0", $"{floatReg}");
                 cpu.FreeRegister(floatReg);
                 return;
             }
@@ -654,16 +654,16 @@ namespace GroundCompiler
 
             var floatReg = cpu.GetTmpFloatRegister();
             PopFloat($"{floatReg}");
-            Codeline($"mov   rax, 1");
+            CodeIR("mov", "rax", "1");
 
             if (conversionDatatype.SizeInBytes == 4)
-                Codeline($"ucomiss xmm0, {floatReg}");
+                CodeIR("ucomiss", "xmm0", $"{floatReg}");
             else
-                Codeline($"ucomisd xmm0, {floatReg}");
+                CodeIR("ucomisd", "xmm0", $"{floatReg}");
 
-            Codeline($"{trueJmpCondition}    {exitLabel}");
-            Codeline($"mov   rax, 0");
-            Codeline($"jmp   {exitLabel}");
+            CodeIR($"{trueJmpCondition}", $"{exitLabel}");
+            CodeIR("mov", "rax", "0");
+            CodeIR("jmp", $"{exitLabel}");
             cpu.FreeRegister(floatReg);
             InsertLabel(exitLabel);
         }
@@ -681,21 +681,21 @@ namespace GroundCompiler
                     var secondArgNull = NewLabel();
                     cpu.ReserveRegister("rdi");
                     cpu.ReserveRegister("rsi");
-                    Codeline($"cmp    rax, 0");         // Are we checking for a null value? In that case do not do a string comparison
-                    Codeline($"jne    {strCmpLabel}");
-                    Codeline($"pop    rdi");
+                    CodeIR("cmp", "rax", "0");         // Are we checking for a null value? In that case do not do a string comparison
+                    CodeIR("jne", $"{strCmpLabel}");
+                    CodeIR("pop", "rdi");
                     StackPop();
                     InsertLabel(secondArgNull);
-                    Codeline($"sub    rax, rdi");
-                    Codeline($"jmp    {nullExitLabel}");
+                    CodeIR("sub", "rax", "rdi");
+                    CodeIR("jmp", $"{nullExitLabel}");
                     InsertLabel(strCmpLabel);
-                    Codeline($"mov    rdi, rax");
-                    Codeline($"pop    rax");
+                    CodeIR("mov", "rdi", "rax");
+                    CodeIR("pop", "rax");
                     //StackPop(); // deze tweede pop doen we niet, omdat normaal gesproken er maar 1 tijdens executie wordt uitgevoerd.
-                    Codeline($"cmp    rax, 0");         // Are we checking for a null value? In that case do not do a string comparison
-                    Codeline($"je     {secondArgNull}");
-                    Codeline($"mov    rsi, rax");
-                    Codeline($"call   strcmp");
+                    CodeIR("cmp", "rax", "0");         // Are we checking for a null value? In that case do not do a string comparison
+                    CodeIR("je", $"{secondArgNull}");
+                    CodeIR("mov", "rsi", "rax");
+                    CodeIR("call", "strcmp");
                     InsertLabel(nullExitLabel);
                     cpu.FreeRegister("rsi");
                     cpu.FreeRegister("rdi");
@@ -712,23 +712,23 @@ namespace GroundCompiler
                     var secondArgNull = NewLabel();
                     cpu.ReserveRegister("rcx");
                     cpu.ReserveRegister("rdx");
-                    Codeline($"cmp    rax, 0");         // Are we checking for a null value? In that case do not do a string comparison
-                    Codeline($"jne    {strCmpLabel}");
-                    Codeline($"pop    rcx");
+                    CodeIR("cmp", "rax", "0");         // Are we checking for a null value? In that case do not do a string comparison
+                    CodeIR("jne", $"{strCmpLabel}");
+                    CodeIR("pop", "rcx");
                     StackPop();
                     InsertLabel(secondArgNull);
-                    Codeline($"sub    rax, rcx");
-                    Codeline($"jmp    {nullExitLabel}");
+                    CodeIR("sub", "rax", "rcx");
+                    CodeIR("jmp", $"{nullExitLabel}");
                     InsertLabel(strCmpLabel);
-                    Codeline($"mov    rcx, rax");
-                    Codeline($"pop    rax");
+                    CodeIR("mov", "rcx", "rax");
+                    CodeIR("pop", "rax");
                     //StackPop(); // deze tweede pop doen we niet, omdat normaal gesproken er maar 1 tijdens executie wordt uitgevoerd.
-                    Codeline($"cmp    rax, 0");         // Are we checking for a null value? In that case do not do a string comparison
-                    Codeline($"je     {secondArgNull}");
-                    Codeline($"mov    rdx, rax");
-                    Codeline($"sub    rsp, 20h");
-                    Codeline($"call   [msvcrt_strcmp]");
-                    Codeline($"add    rsp, 20h");
+                    CodeIR("cmp", "rax", "0");         // Are we checking for a null value? In that case do not do a string comparison
+                    CodeIR("je", $"{secondArgNull}");
+                    CodeIR("mov", "rdx", "rax");
+                    CodeIR("sub", "rsp", "0x20");
+                    CodeIR("call", "[msvcrt_strcmp]");
+                    CodeIR("add", "rsp", "0x20");
                     InsertLabel(nullExitLabel);
                     cpu.FreeRegister("rdx");
                     cpu.FreeRegister("rcx");
@@ -741,9 +741,9 @@ namespace GroundCompiler
                 var floatReg = cpu.GetTmpFloatRegister();
                 PopFloat($"{floatReg}");
                 if (conversionDatatype.SizeInBytes == 4)
-                    Codeline($"subss xmm0, {floatReg}");
+                    CodeIR("subss", "xmm0", $"{floatReg}");
                 else
-                    Codeline($"subsd xmm0, {floatReg}");
+                    CodeIR("subsd", "xmm0", $"{floatReg}");
                 cpu.FreeRegister(floatReg);
                 return;
             }
@@ -767,9 +767,9 @@ namespace GroundCompiler
                 var floatReg = cpu.GetTmpFloatRegister();
                 PopFloat($"{floatReg}");
                 if (conversionDatatype.SizeInBytes == 4)
-                    Codeline($"mulss xmm0, {floatReg}");
+                    CodeIR("mulss", "xmm0", $"{floatReg}");
                 else
-                    Codeline($"mulsd xmm0, {floatReg}");
+                    CodeIR("mulsd", "xmm0", $"{floatReg}");
                 cpu.FreeRegister(floatReg);
                 return;
             }
@@ -788,9 +788,9 @@ namespace GroundCompiler
                 var floatReg = cpu.GetTmpFloatRegister();
                 PopFloat($"{floatReg}");
                 if (conversionDatatype.SizeInBytes == 4)
-                    Codeline($"divss xmm0, {floatReg}");
+                    CodeIR("divss", "xmm0", $"{floatReg}");
                 else
-                    Codeline($"divsd xmm0, {floatReg}");
+                    CodeIR("divsd", "xmm0", $"{floatReg}");
                 cpu.FreeRegister(floatReg);
                 return;
             }
@@ -927,9 +927,9 @@ namespace GroundCompiler
             if (expr != null && expr.ExprType.Contains(Datatype.TypeEnum.FloatingPoint))
             {
                 if (expr.ExprType.SizeInBytes == 8)
-                    Codeline($"xorps   xmm0, {Octoword()} [Negation_XMM]");
+                    CodeIR("xorps", "xmm0", $"{Octoword()} [Negation_XMM]");
                 if (expr.ExprType.SizeInBytes == 4)
-                    Codeline($"xorps   xmm0, {Octoword()} [Negation_XMM32]");
+                    CodeIR("xorps", "xmm0", $"{Octoword()} [Negation_XMM32]");
             }
             else 
                 CodeIR("neg", "rax");
@@ -959,9 +959,9 @@ namespace GroundCompiler
                 Compiler.Error("Parent not found.");
 
             int loopNr = levelDeep - 1;
-            Codeline("mov   rcx, [rbp+G_PARAMETER_LEXPARENT]");
+            CodeIR("mov", "rcx", "[rbp+G_PARAMETER_LEXPARENT]");
             for (int i = 0; i < loopNr; i++)
-                Codeline("mov   rcx, [rcx]");
+                CodeIR("mov", "rcx", "[rcx]");
             return "rcx";
         }
 
@@ -981,9 +981,9 @@ namespace GroundCompiler
             if (datatype.Contains(Datatype.TypeEnum.FloatingPoint))
             {
                 if (datatype.SizeInBytes == 8)
-                    Codeline($"movq   xmm0, [{reg}]");
+                    CodeIR("movq", "xmm0", $"[{reg}]");
                 if (datatype.SizeInBytes == 4)
-                    Codeline($"movd   xmm0, [{reg}]");
+                    CodeIR("movd", "xmm0", $"[{reg}]");
             }
             else
                 CodeIR("mov", $"{cpu.RAX_Register_Sized(nrBytes)}", $"[{reg}]");
@@ -998,9 +998,9 @@ namespace GroundCompiler
             if (datatype.Contains(Datatype.TypeEnum.FloatingPoint))
             {
                 if (datatype.SizeInBytes == 8)
-                    Codeline($"movq   [{reg}], xmm0");
+                    CodeIR("movq", $"[{reg}]", "xmm0");
                 if (datatype.SizeInBytes == 4)
-                    Codeline($"movd   [{reg}], xmm0");
+                    CodeIR("movd", $"[{reg}]", "xmm0");
             }
             else
                 CodeIR("mov", $"[{reg}]", $"{cpu.RAX_Register_Sized(nrBytes)}");
@@ -1012,9 +1012,9 @@ namespace GroundCompiler
             if (datatype.Contains(Datatype.TypeEnum.FloatingPoint))
             {
                 if (datatype.SizeInBytes == 8)
-                    Codeline($"movq  xmm0, qword [rbp-{variableName}]");
+                    CodeIR("movq", "xmm0", $"qword [rbp-{variableName}]");
                 if (datatype.SizeInBytes == 4)
-                    Codeline($"movd  xmm0, dword [rbp-{variableName}]");
+                    CodeIR("movd", "xmm0", $"dword [rbp-{variableName}]");
             }
             else if (datatype.Contains(Datatype.TypeEnum.String))
                 CodeIR("lea", "rax", $"qword [rbp-{variableName}]");
@@ -1027,9 +1027,9 @@ namespace GroundCompiler
             if (datatype.Contains(Datatype.TypeEnum.FloatingPoint))
             {
                 if (datatype.SizeInBytes == 8)
-                    Codeline($"movq  xmm0, qword [rcx-{variableName}]");
+                    CodeIR("movq", "xmm0", $"qword [rcx-{variableName}]");
                 if (datatype.SizeInBytes == 4)
-                    Codeline($"movd  xmm0, dword [rcx-{variableName}]");
+                    CodeIR("movd", "xmm0", $"dword [rcx-{variableName}]");
             }
             else if (datatype.Contains(Datatype.TypeEnum.String))
                 LeaParentFunctionVariable64(variableName);
@@ -1042,9 +1042,9 @@ namespace GroundCompiler
         {
             if (datatype.Contains(Datatype.TypeEnum.FloatingPoint)) {
                 if (datatype.SizeInBytes == 8)
-                    Codeline($"movq  xmm0, qword [rbp+{variableName}]");
+                    CodeIR("movq", "xmm0", $"qword [rbp+{variableName}]");
                 if (datatype.SizeInBytes == 4)
-                    Codeline($"movd  xmm0, dword [rbp+{variableName}]");
+                    CodeIR("movd", "xmm0", $"dword [rbp+{variableName}]");
             }
             else
                 CodeIR("mov", "rax", $"qword [rbp+{variableName}]");
@@ -1060,9 +1060,9 @@ namespace GroundCompiler
             if (datatype.Contains(Datatype.TypeEnum.FloatingPoint))
             {
                 if (datatype.SizeInBytes == 8)
-                    Codeline($"movq  qword [rbp+{variableName}], xmm0");
+                    CodeIR("movq", $"qword [rbp+{variableName}]", "xmm0");
                 if (datatype.SizeInBytes == 4)
-                    Codeline($"movd  dword [rbp+{variableName}], xmm0");
+                    CodeIR("movd", $"dword [rbp+{variableName}]", "xmm0");
             }
             else
                 CodeIR("mov", $"qword [rbp+{variableName}]", "rax");
@@ -1073,19 +1073,19 @@ namespace GroundCompiler
             if (datatype.Contains(Datatype.TypeEnum.FloatingPoint))
             {
                 if (datatype.SizeInBytes == 8)
-                    Codeline($"movq  qword [rbp-{variableName}], xmm0");
+                    CodeIR("movq", $"qword [rbp-{variableName}]", "xmm0");
                 if (datatype.SizeInBytes == 4)
-                    Codeline($"movd  dword [rbp-{variableName}], xmm0");
+                    CodeIR("movd", $"dword [rbp-{variableName}]", "xmm0");
             }
             else if (datatype.Contains(Datatype.TypeEnum.String))
             {
                 //copy the string pointed in rax, to the [rbp-{variableName}]
-                Codeline($"push  rax");
-                Codeline($"push  rcx");
-                Codeline($"lea   rcx, qword [rbp-{variableName}]");
-                Codeline($"call  CopyString");
-                Codeline($"pop   rcx");
-                Codeline($"pop   rax");
+                CodeIR("push", "rax");
+                CodeIR("push", "rcx");
+                CodeIR("lea", "rcx", $"qword [rbp-{variableName}]");
+                CodeIR("call", "CopyString");
+                CodeIR("pop", "rcx");
+                CodeIR("pop", "rax");
             }
             else
             {
@@ -1103,19 +1103,19 @@ namespace GroundCompiler
             if (datatype.Contains(Datatype.TypeEnum.FloatingPoint))
             {
                 if (datatype.SizeInBytes == 8)
-                    Codeline($"movq  qword [rcx-{variableName}], xmm0");
+                    CodeIR("movq", $"qword [rcx-{variableName}]", "xmm0");
                 if (datatype.SizeInBytes == 4)
-                    Codeline($"movd  dword [rcx-{variableName}], xmm0");
+                    CodeIR("movd", $"dword [rcx-{variableName}]", "xmm0");
             }
             else if (datatype.Contains(Datatype.TypeEnum.String))
             {
                 //copy the string pointed in rax, to the [rbp-{variableName}]
-                Codeline($"push  rax");
-                Codeline($"push  rcx");
-                Codeline($"lea   rcx, qword [rcx-{variableName}]");
-                Codeline($"call  CopyString");
-                Codeline($"pop   rcx");
-                Codeline($"pop   rax");
+                CodeIR("push", "rax");
+                CodeIR("push", "rcx");
+                CodeIR("lea", "rcx", $"qword [rcx-{variableName}]");
+                CodeIR("call", "CopyString");
+                CodeIR("pop", "rcx");
+                CodeIR("pop", "rax");
             }
             else
                 CodeIR("mov", $"[rcx-{variableName}]", "rax");
@@ -1125,19 +1125,19 @@ namespace GroundCompiler
         {
             if (targetType.Contains(Datatype.TypeEnum.FloatingPoint)) {
                 if (targetType.SizeInBytes == 8)
-                    Codeline($"movq  qword [{reg}+{instVar}], xmm0");
+                    CodeIR("movq", $"qword [{reg}+{instVar}]", "xmm0");
                 if (targetType.SizeInBytes == 4)
-                    Codeline($"movd  dword [{reg}+{instVar}], xmm0");
+                    CodeIR("movd", $"dword [{reg}+{instVar}]", "xmm0");
             }
             else if (targetType.Contains(Datatype.TypeEnum.String))
             {
                 //copy the string pointed in rax, to the [rbp-{variableName}]
-                Codeline($"push  rax");
-                Codeline($"push  rcx");
-                Codeline($"lea   rcx, qword [{reg}+{instVar}]");
-                Codeline($"call  CopyString");
-                Codeline($"pop   rcx");
-                Codeline($"pop   rax");
+                CodeIR("push", "rax");
+                CodeIR("push", "rcx");
+                CodeIR("lea", "rcx", $"qword [{reg}+{instVar}]");
+                CodeIR("call", "CopyString");
+                CodeIR("pop", "rcx");
+                CodeIR("pop", "rax");
             }
             else
             {
@@ -1151,23 +1151,23 @@ namespace GroundCompiler
             if (datatype.Contains(Datatype.TypeEnum.FloatingPoint))
             {
                 if (datatype.SizeInBytes == 8)
-                    Codeline($"movq  xmm0, qword [{reg}+{instVar}]");
+                    CodeIR("movq", "xmm0", $"qword [{reg}+{instVar}]");
                 if (datatype.SizeInBytes == 4)
-                    Codeline($"movd  xmm0, dword [{reg}+{instVar}]");
+                    CodeIR("movd", "xmm0", $"dword [{reg}+{instVar}]");
             }
             else if (datatype.Contains(Datatype.TypeEnum.String))
             {
-                Codeline($"lea   rax, qword [{reg}+{instVar}]");
+                CodeIR("lea", "rax", $"qword [{reg}+{instVar}]");
             }
             else if (datatype.Contains(Datatype.TypeEnum.CustomClass))
             {
-                Codeline($"lea   rax, qword [{reg}+{instVar}]");
+                CodeIR("lea", "rax", $"qword [{reg}+{instVar}]");
             }
             else
             {
                 var nrBytes = datatype.SizeInBytes;
                 if (nrBytes < 4)
-                    Codeline($"xor   rax, rax");
+                    CodeIR("xor", "rax", "rax");
 
                 CodeIR("mov", $"{cpu.RAX_Register_Sized(nrBytes)}", $"{cpu.FasmSizeIndicator(nrBytes)} [{reg}+{instVar}]");
             }
@@ -1203,9 +1203,9 @@ namespace GroundCompiler
         {
             cpu.ReserveRegister("rcx");
             FramePosition += 256;
-            Codeline($"lea   rcx, [rbp-{FramePosition}]");
-            Codeline("call  IntegerToString");
-            Codeline($"mov   rax, rcx");
+            CodeIR("lea", "rcx", $"[rbp-{FramePosition}]");
+            CodeIR("call", "IntegerToString");
+            CodeIR("mov", "rax", "rcx");
             cpu.FreeRegister("rcx");
         }
 
@@ -1213,29 +1213,29 @@ namespace GroundCompiler
         {
             cpu.ReserveRegister("rcx");
             FramePosition += 256;
-            Codeline($"lea   rcx, [rbp-{FramePosition}]");
-            Codeline($"call  FloatToString");
-            Codeline($"mov   rax, rcx");
+            CodeIR("lea", "rcx", $"[rbp-{FramePosition}]");
+            CodeIR("call", "FloatToString");
+            CodeIR("mov", "rax", "rcx");
             cpu.FreeRegister("rcx");
         }
 
         public void BooleanToString(Expression expr)
         {
-            Codeline($"call  BooleanToString");
+            CodeIR("call", "BooleanToString");
         }
 
         public void IntegerToFloat(int destinationSize)
         {
-            Codeline("cvtsi2sd xmm0, rax");
+            CodeIR("cvtsi2sd", "xmm0", "rax");
             resizeCurrentFloatingPoint(sourceNrBytes: 8, destinationNrBytes: destinationSize);
         }
 
         public void FloatToInteger(Datatype sourceDatatype, Datatype destinationDatatype)
         {
             if (sourceDatatype.SizeInBytes == 4)
-                Codeline("cvtss2si rax, xmm0");
+                CodeIR("cvtss2si", "rax", "xmm0");
             else
-                Codeline("cvtsd2si rax, xmm0");
+                CodeIR("cvtsd2si", "rax", "xmm0");
         }
 
         public void InsertLabel(string label)
@@ -1304,20 +1304,20 @@ namespace GroundCompiler
             if (targetType.Contains(Datatype.TypeEnum.String))
             {
                 // rax = source   rcx = destination
-                Codeline($"push  rax");
-                Codeline($"push  rcx");
-                Codeline($"lea   rcx, qword [{baseReg}+{index}*{nrBytes}]");
-                Codeline($"call  CopyString");
-                Codeline($"pop   rcx");
-                Codeline($"pop   rax");
+                CodeIR("push", "rax");
+                CodeIR("push", "rcx");
+                CodeIR("lea", "rcx", $"qword [{baseReg}+{index}*{nrBytes}]");
+                CodeIR("call", "CopyString");
+                CodeIR("pop", "rcx");
+                CodeIR("pop", "rax");
                 return;
             }
             if (targetType.Contains(Datatype.TypeEnum.FloatingPoint))
             {
                 if (targetType.SizeInBytes == 8)
-                    Codeline($"movq  rax, xmm0");  // below, the basereg+index cannot be done with xmm0
+                    CodeIR("movq", "rax", "xmm0");  // below, the basereg+index cannot be done with xmm0
                 if (targetType.SizeInBytes == 4)
-                    Codeline($"movd  eax, xmm0");  // below, the basereg+index cannot be done with xmm0
+                    CodeIR("movd", "eax", "xmm0");  // below, the basereg+index cannot be done with xmm0
             }
             CodeIR("mov", $"[{baseReg}+{index}*{nrBytes}]", $"{cpu.RAX_Register_Sized(nrBytes)}");
         }
@@ -1327,9 +1327,9 @@ namespace GroundCompiler
             if (targetType.Contains(Datatype.TypeEnum.FloatingPoint))
             {
                 if (targetType.SizeInBytes == 8)
-                    Codeline($"movq  rax, xmm0");  // below, the basereg+index cannot be done with xmm0
+                    CodeIR("movq", "rax", "xmm0");  // below, the basereg+index cannot be done with xmm0
                 if (targetType.SizeInBytes == 4)
-                    Codeline($"movd  eax, xmm0");  // below, the basereg+index cannot be done with xmm0
+                    CodeIR("movd", "eax", "xmm0");  // below, the basereg+index cannot be done with xmm0
             }
             CodeIR("mov", $"[{baseReg}+({indexReg}*{nrBytes})]", $"{cpu.RAX_Register_Sized(nrBytes)}");
         }
@@ -1415,14 +1415,14 @@ namespace GroundCompiler
             if (sourceNrBytes == 8 && destinationNrBytes == 4)
             {
                 var tmpReg = cpu.GetTmpFloatRegister();
-                Codeline($"cvtsd2ss  xmm0, xmm0");
-                Codeline($"movaps {tmpReg}, xmm0");
-                Codeline($"xorps xmm0, xmm0");
-                Codeline($"movss xmm0, {tmpReg}");
+                CodeIR("cvtsd2ss", "xmm0", "xmm0");
+                CodeIR("movaps", $"{tmpReg}", "xmm0");
+                CodeIR("xorps", "xmm0", "xmm0");
+                CodeIR("movss", "xmm0", $"{tmpReg}");
                 cpu.FreeRegister(tmpReg);
             }
             if (sourceNrBytes == 4 && destinationNrBytes == 8)
-                Codeline($"cvtss2sd  xmm0, xmm0");
+                CodeIR("cvtss2sd", "xmm0", "xmm0");
         }
 
         public void resizeCurrent(int newNrBytes)

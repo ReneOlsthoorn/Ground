@@ -115,28 +115,28 @@ namespace GroundCompiler
                     string threadName = ((Variable)expr.ArgumentNodes[0]).Name.Lexeme;
 
                     // Total exception to the rule: Creating a Thread.
-                    emitter.Codeline($"sub rsp, 0x30");
-                    emitter.Codeline($"mov rcx, 0");
-                    emitter.Codeline($"mov rdx, 0x10000");
-                    emitter.Codeline($"lea r8, [_f_Generated_{threadName}_Startup]");
-                    emitter.Codeline($"mov r9, 0");
-                    emitter.Codeline($"mov qword [rsp+0x20], 0");
-                    emitter.Codeline($"mov qword [rsp+0x28], 0");
-                    emitter.Codeline($"call [kernel32_CreateThread]");
-                    emitter.Codeline($"add rsp, 0x30");
-                    emitter.Codeline($"jmp   _f_Generated_{threadName}_AfterStartup");
+                    emitter.CodeIR("sub",  "rsp", "0x30");
+                    emitter.CodeIR("mov",  "rcx", "0");
+                    emitter.CodeIR("mov",  "rdx", "0x10000");
+                    emitter.CodeIR("lea",  "r8", $"[_f_Generated_{threadName}_Startup]");
+                    emitter.CodeIR("mov",  "r9", "0");
+                    emitter.CodeIR("mov",  "qword [rsp+0x20]", "0");
+                    emitter.CodeIR("mov",  "qword [rsp+0x28]", "0");
+                    emitter.CodeIR("call", "[kernel32_CreateThread]");
+                    emitter.CodeIR("add",  "rsp", "0x30");
+                    emitter.CodeIR("jmp", $"_f_Generated_{threadName}_AfterStartup");
                     emitter.Writeline($"_f_Generated_{threadName}_Startup:");
-                    emitter.Codeline($"push  rbp");
-                    emitter.Codeline($"mov   rax, [main_rbp]");
-                    emitter.Codeline($"mov   rbp, rax");
-                    emitter.Codeline($"push  rax");
-                    emitter.Codeline($"push  qword 0");
-                    emitter.Codeline($"call  _f_{threadName}");
-                    emitter.Codeline($"mov   rcx, 0");
-                    emitter.Codeline($"mov   rdx, 0");
-                    emitter.Codeline($"sub   rsp, 0x20");
-                    emitter.Codeline($"call  [kernel32_ExitThread]");
-                    emitter.Codeline($"add   rsp, 0x20");
+                    emitter.CodeIR("push", "rbp");
+                    emitter.CodeIR("mov",  "rax", "[main_rbp]");
+                    emitter.CodeIR("mov",  "rbp", "rax");
+                    emitter.CodeIR("push", "rax");
+                    emitter.CodeIR("push", "qword 0");
+                    emitter.CodeIR("call", $"_f_{threadName}");
+                    emitter.CodeIR("mov",  "rcx", "0");
+                    emitter.CodeIR("mov",  "rdx", "0");
+                    emitter.CodeIR("sub",  "rsp", "0x20");
+                    emitter.CodeIR("call", "[kernel32_ExitThread]");
+                    emitter.CodeIR("add",  "rsp", "0x20");
                     emitter.Writeline($"_f_Generated_{threadName}_AfterStartup:");
                     return true;
                 }
@@ -144,19 +144,19 @@ namespace GroundCompiler
                 if (functionNameVariable.Name.Lexeme == "GC_Fork")
                 {
                     string threadName = ((Variable)expr.ArgumentNodes[0]).Name.Lexeme;
-                    emitter.Codeline($"mov   rax, 57  ;SYS_FORK");
-                    emitter.Codeline($"syscall");
-                    emitter.Codeline($"cmp   rax, 0");
-                    emitter.Codeline($"jne _f_Fork_Generated_{threadName}_After");
-                    emitter.Codeline($"push  rbp");
-                    emitter.Codeline($"mov   rax, [main_rbp]");
-                    emitter.Codeline($"mov   rbp, rax");
-                    emitter.Codeline($"push  rax");
-                    emitter.Codeline($"push  qword 0");
-                    emitter.Codeline($"call  _f_{threadName}");
-                    emitter.Codeline($"mov   rax, 60  ;SYS_EXIT");
-                    emitter.Codeline($"mov   rdi, 0");
-                    emitter.Codeline($"syscall");
+                    emitter.CodeIR("mov",  "rax", "57 ;SYS_FORK");
+                    emitter.CodeIR("syscall");
+                    emitter.CodeIR("cmp",  "rax", "0");
+                    emitter.CodeIR("jne",  $"_f_Fork_Generated_{threadName}_After");
+                    emitter.CodeIR("push", "rbp");
+                    emitter.CodeIR("mov",  "rax", "[main_rbp]");
+                    emitter.CodeIR("mov",  "rbp", "rax");
+                    emitter.CodeIR("push", "rax");
+                    emitter.CodeIR("push", "qword 0");
+                    emitter.CodeIR("call", $"_f_{threadName}");
+                    emitter.CodeIR("mov",  "rax", "60 ;SYS_EXIT");
+                    emitter.CodeIR("mov",  "rdi", "0");
+                    emitter.CodeIR("syscall");
                     emitter.Writeline($"_f_Fork_Generated_{threadName}_After:");
                     return true;
                 }
@@ -164,28 +164,28 @@ namespace GroundCompiler
                 if (functionNameVariable.Name.Lexeme == "GC_Clone")
                 {
                     string threadName = ((Variable)expr.ArgumentNodes[0]).Name.Lexeme;
-                    emitter.Codeline($"mov  rdi, 102400  ; STACK_SIZE");
-                    emitter.Codeline($"call malloc");
-                    emitter.Codeline($"lea  rsi, [rax + (102400 - 128)]  ; STACK_SIZE");
-                    emitter.Codeline($"mov   rax, 56  ;SYS_CLONE");
-                    emitter.Codeline($"xor   r8, r8 ; no Thread Local Storage");
-                    emitter.Codeline($"lea   rdx, [rsi + 16]");  // we geven wat ruimte in het gereserveerde geheugen
-                    emitter.Codeline($"lea   r10, [rsi + 32]");
+                    emitter.CodeIR("mov", "rdi", "102400 ;STACK_SIZE");
+                    emitter.CodeIR("call", "malloc");
+                    emitter.CodeIR("lea", "rsi", "[rax + (102400 - 128)] ;STACK_SIZE");
+                    emitter.CodeIR("mov", "rax", "56 ;SYS_CLONE");
+                    emitter.CodeIR("xor", "r8", "r8 ;no Thread Local Storage");
+                    emitter.CodeIR("lea", "rdx", "[rsi + 16]");  // we geven wat ruimte in het gereserveerde geheugen
+                    emitter.CodeIR("lea", "r10", "[rsi + 32]");
                     //CLONE_FLAGS equ (0x00000100 + 0x00000200 + 0x00000400 + 0x00000800 + 0x00010000)
                     //                ; CLONE_VM   | CLONE_FS   | CLONE_FILES  | CLONE_SIGHAND  | CLONE_THREAD
-                    emitter.Codeline($"mov   rdi, 0x00000100 + 0x00000200 + 0x00000400 + 0x00000800 + 0x00010000");
-                    emitter.Codeline($"syscall");
-                    emitter.Codeline($"cmp   rax, 0");
-                    emitter.Codeline($"jne _f_Clone_Generated_{threadName}_After");
-                    emitter.Codeline($"push  rbp");
-                    emitter.Codeline($"mov   rax, [main_rbp]");
-                    emitter.Codeline($"mov   rbp, rax");
-                    emitter.Codeline($"push  rax");
-                    emitter.Codeline($"push  qword 0");
-                    emitter.Codeline($"call  _f_{threadName}");
-                    emitter.Codeline($"mov   rax, 60  ;SYS_EXIT");
-                    emitter.Codeline($"mov   rdi, 0");
-                    emitter.Codeline($"syscall");
+                    emitter.CodeIR("mov", "rdi", "0x00000100 + 0x00000200 + 0x00000400 + 0x00000800 + 0x00010000");
+                    emitter.CodeIR("syscall");
+                    emitter.CodeIR("cmp", "rax", "0");
+                    emitter.CodeIR("jne", $"_f_Clone_Generated_{threadName}_After");
+                    emitter.CodeIR("push", "rbp");
+                    emitter.CodeIR("mov", "rax", "[main_rbp]");
+                    emitter.CodeIR("mov", "rbp", "rax");
+                    emitter.CodeIR("push", "rax");
+                    emitter.CodeIR("push", "qword 0");
+                    emitter.CodeIR("call", $"_f_{threadName}");
+                    emitter.CodeIR("mov", "rax", "60 ;SYS_EXIT");
+                    emitter.CodeIR("mov", "rdi", "0");
+                    emitter.CodeIR("syscall");
                     emitter.Writeline($"_f_Clone_Generated_{threadName}_After:");
                     return true;
                 }
@@ -211,15 +211,15 @@ namespace GroundCompiler
 
                         compiler.EmitExpression(arg);
 
-                        emitter.Codeline($"push  rcx");  // rcx = nr of bytes
-                        emitter.Codeline($"push  rdi");  // rdi = destination pointer
-                        emitter.Codeline($"mov   rdi, rax");
-                        emitter.Codeline($"mov   rcx, {sizeToClean}");
-                        emitter.Codeline($"xor   eax, eax");
-                        emitter.Codeline($"cld");
-                        emitter.Codeline($"rep stosb");
-                        emitter.Codeline($"pop   rdi");
-                        emitter.Codeline($"pop   rcx");
+                        emitter.CodeIR("push", "rcx");  // rcx = nr of bytes
+                        emitter.CodeIR("push", "rdi");  // rdi = destination pointer
+                        emitter.CodeIR("mov", "rdi", "rax");
+                        emitter.CodeIR("mov", "rcx", $"{sizeToClean}");
+                        emitter.CodeIR("xor", "eax", "eax");
+                        emitter.CodeIR("cld");
+                        emitter.CodeIR("rep", "stosb");
+                        emitter.CodeIR("pop", "rdi");
+                        emitter.CodeIR("pop", "rcx");
                         return true;
                     }
                 }
@@ -328,26 +328,26 @@ namespace GroundCompiler
 
 
             if (instVarName == "this")
-                emitter.Codeline("mov   rax, [rbp+G_PARAMETER_LEXPARENT]");    // "this" is the same lexical level, so as a trick we use the previous lexparent as lexparent.
+                emitter.CodeIR("mov", "rax", "[rbp+G_PARAMETER_LEXPARENT]");    // "this" is the same lexical level, so as a trick we use the previous lexparent as lexparent.
             else
             {
                 if (instVarName != null || propertyGetArrayAccess != null || objectNodeIsPointer == true)
-                    emitter.Codeline("mov   rax, [main_rbp]");
+                    emitter.CodeIR("mov", "rax", "[main_rbp]");
                 else
                 {
                     if (levelsDeep == 0)
                     {
                         if (instVarName != null || propertyGetArrayAccess != null)
-                            emitter.Codeline("mov   rax, [main_rbp]");
+                            emitter.CodeIR("mov", "rax", "[main_rbp]");
                         else
-                            emitter.Codeline("mov   rax, rbp");         // normal parent frame for normal functions
+                            emitter.CodeIR("mov", "rax", "rbp");         // normal parent frame for normal functions
                     }
                     else
                     {
                         int loopNr = levelsDeep - 1;
-                        emitter.Codeline("mov   rax, [rbp+G_PARAMETER_LEXPARENT]");    // parameter 2, lexical parent
+                        emitter.CodeIR("mov", "rax", "[rbp+G_PARAMETER_LEXPARENT]");    // parameter 2, lexical parent
                         for (int i = 0; i < loopNr; i++)
-                            emitter.Codeline("mov   rax, [rax]");
+                            emitter.CodeIR("mov", "rax", "[rax]");
                     }
                 }
             }
@@ -449,16 +449,16 @@ namespace GroundCompiler
             if (!emitter.IsAlign16(emitter.StackPos - stackToReserve))
                 stackToReserve += 8;    // align the stack to 16 bytes
             string hexStackToReserve = stackToReserve.ToString("X");
-            emitter.Codeline($"sub   rsp, {hexStackToReserve}h");
+            emitter.CodeIR("sub", "rsp", $"{hexStackToReserve}h");
             emitter.StackSub(stackToReserve);
-            emitter.Codeline($"call  [{groupName}_{functionName}]");
-            emitter.Codeline($"add   rsp, {hexStackToReserve}h");
+            emitter.CodeIR("call", $"[{groupName}_{functionName}]");
+            emitter.CodeIR("add", "rsp", $"{hexStackToReserve}h");
             emitter.StackAdd(stackToReserve);
             // If we have more than 4 parameters, than we need to free those stack parameters.
             if (nrArgumentsToRelease > 0)
             {
                 int extraToRelease = ((nrArgumentsToRelease * 8) + 15) & ~15;
-                emitter.Codeline($"add   rsp, {extraToRelease}");
+                emitter.CodeIR("add", "rsp", $"{extraToRelease}");
                 emitter.StackPop(extraToRelease);
             }
 
@@ -532,8 +532,8 @@ namespace GroundCompiler
                     compiler.cpu.ReserveRegister("r11");
                     for (int j = 0; j < nrIterates; j++)
                     {
-                        emitter.Codeline($"mov   r11, [rax+0x{(j * 8).ToString("x")}]");
-                        emitter.Codeline($"mov   [r10+0x{(startOffset + j * 8).ToString("x")}], r11");
+                        emitter.CodeIR("mov", "r11", $"[rax+0x{(j * 8).ToString("x")}]");
+                        emitter.CodeIR("mov", $"[r10+0x{(startOffset + j * 8).ToString("x")}]", "r11");
                     }
                     compiler.cpu.FreeRegister("r11");
                     continue;
@@ -543,8 +543,8 @@ namespace GroundCompiler
                 {
                     int startOffset = (int)fPar.Properties[FunctionParameterPropKey.LinuxParameterStackOffset]!;
                     compiler.cpu.ReserveRegister("r11");
-                    emitter.Codeline($"mov   r11, [rax]");
-                    emitter.Codeline($"mov   [r10+0x{startOffset.ToString("x")}], r11");
+                    emitter.CodeIR("mov", "r11", "[rax]");
+                    emitter.CodeIR("mov", $"[r10+0x{startOffset.ToString("x")}]", "r11");
                     compiler.cpu.FreeRegister("r11");
                     continue;
                 }
@@ -583,7 +583,7 @@ namespace GroundCompiler
                 compiler.cpu.FreeRegister(reg);
             }
 
-            emitter.Codeline($"call  {functionName}");
+            emitter.CodeIR("call", $"{functionName}");
             if (stackAlignmentNeeded)
                 emitter.Pop8BytesForStackAlignment();
 
@@ -591,7 +591,7 @@ namespace GroundCompiler
             if (nrElementsOnStack > 0)
             {
                 int extraToRelease = ((nrElementsOnStack * 8) + 15) & ~15;
-                emitter.Codeline($"add   rsp, {extraToRelease}");
+                emitter.CodeIR("add", "rsp", $"{extraToRelease}");
                 emitter.StackPop(extraToRelease);
             }
 
@@ -689,10 +689,10 @@ namespace GroundCompiler
             if (arg != null && !arg.ExprType.Contains(Datatype.TypeEnum.CustomClass))
                 return;
 
-            if (arg is GroundCompiler.Expressions.ArrayAccess or GroundCompiler.Expressions.FunctionCall)
+            if (arg is ArrayAccess or FunctionCall)
                 return;
 
-            if (arg is Variable argVariable)
+            if (arg is Variable or PropertyExpression)
             {
                 var classStatement = arg.ExprType.Properties["classStatement"] as ClassStatement;
                 if (classStatement != null && classStatement.CanBeCompressedToRegister_win64())
@@ -708,9 +708,9 @@ namespace GroundCompiler
             if (arg != null && !arg.ExprType.Contains(Datatype.TypeEnum.CustomClass))
                 return;
 
-            if (arg is Variable argVariable)
+            if (arg is Variable or PropertyExpression)
                 emitter.Unindirect(sizeInBytes);   // mov rax, [rax]
-            else if (arg is GroundCompiler.Expressions.ArrayAccess or GroundCompiler.Expressions.FunctionCall) { }
+            else if (arg is ArrayAccess or FunctionCall) { }
             else
                 Compiler.Error("not an arg? in PushLinuxOneRegisterParameter");
 
@@ -723,7 +723,7 @@ namespace GroundCompiler
             if (arg != null && !arg.ExprType.Contains(Datatype.TypeEnum.CustomClass))
                 return;
 
-            if (arg is Variable argVariable) {
+            if (arg is Variable or PropertyExpression) {
                 compiler.cpu.ReserveRegister("r11");
                 emitter.CodeIR("mov", "r11", "rax");
                 emitter.Unindirect(sizeInBytes - 8, "[rax+8]");
@@ -733,7 +733,7 @@ namespace GroundCompiler
                 emitter.Push();
                 compiler.cpu.FreeRegister("r11");
             }
-            else if (arg is GroundCompiler.Expressions.ArrayAccess or GroundCompiler.Expressions.FunctionCall)
+            else if (arg is ArrayAccess or FunctionCall)
                 Compiler.Error("Arrays always contain 1,2,4 or 8 bytes of value. 16-byte values are not allowed.");
             else
                 Compiler.Error("not an arg? in PushLinuxOneRegisterParameter");

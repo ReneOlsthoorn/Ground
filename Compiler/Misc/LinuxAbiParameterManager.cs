@@ -242,20 +242,20 @@ public class LinuxAbiParameterManager
 
             if (!willBeFloatParameter)
             {
-                emitter.Codeline("push  rcx");
+                emitter.CodeIR("push", "rcx");
                 emitter.ReserveOnStack(linuxCopyResultBytes, "rcx");
-                emitter.Codeline("mov   [rcx], rax");     // deze twee kloppen wel, want voor resultaten groter dan 16 wordt het resultaat in een pointer in RDI teruggegeven. Zie CheckForLargeResult.
-                emitter.Codeline("mov   [rcx+8], rdx");
-                emitter.Codeline("mov   rax, rcx");
-                emitter.Codeline("pop   rcx");
+                emitter.CodeIR("mov", "[rcx]", "rax");     // deze twee kloppen wel, want voor resultaten groter dan 16 wordt het resultaat in een pointer in RDI teruggegeven. Zie CheckForLargeResult.
+                emitter.CodeIR("mov", "[rcx+8]", "rdx");
+                emitter.CodeIR("mov", "rax", "rcx");
+                emitter.CodeIR("pop", "rcx");
             } else
             {
-                emitter.Codeline("push  rcx");
+                emitter.CodeIR("push", "rcx");
                 emitter.ReserveOnStack(linuxCopyResultBytes, "rcx");
-                emitter.Codeline("movq   [rcx], xmm0");
-                emitter.Codeline("movq   [rcx+8], xmm1");
-                emitter.Codeline("mov   rax, rcx");
-                emitter.Codeline("pop   rcx");
+                emitter.CodeIR("movq", "[rcx]", "xmm0");
+                emitter.CodeIR("movq", "[rcx+8]", "xmm1");
+                emitter.CodeIR("mov", "rax", "rcx");
+                emitter.CodeIR("pop", "rcx");
             }
         }
     }

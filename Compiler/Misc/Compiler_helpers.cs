@@ -247,7 +247,7 @@ namespace GroundCompiler
             }
 
             string instVarReg = cpu.GetTmpRegister();
-            emitter.Codeline($"mov   {instVarReg}, rax");
+            emitter.CodeIR("mov", $"{instVarReg}", "rax");
             emitter.LeaInstanceVar($"{instVar.Name.Lexeme}@{classStatement.Name.Lexeme}", instVarReg, instVar.ResultType);
             cpu.FreeRegister(instVarReg);
         }
@@ -354,8 +354,8 @@ namespace GroundCompiler
                     if (multiplier > 1)
                     {
                         cpu.ReserveRegister("rdx");
-                        emitter.Codeline($"mov   rdx, {multiplier}");
-                        emitter.Codeline($"mul   rdx");   // rdx will be normally be destroyed anyway by the result being stored in rdx:rax
+                        emitter.CodeIR("mov", "rdx", $"{multiplier}");
+                        emitter.CodeIR("mul", "rdx");   // rdx will be normally be destroyed anyway by the result being stored in rdx:rax
                         cpu.FreeRegister("rdx");
                     }
                     if (i > 0)

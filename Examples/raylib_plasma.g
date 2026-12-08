@@ -62,7 +62,7 @@ raylib.HideCursor();
 while (!raylib.WindowShouldClose()) {
     f32 t = raylib.GetTime();
     raylib.SetShaderValue(shader, timeLocation, &t, SHADER_UNIFORM_FLOAT);
-    ptr mouse = raylib.GetMousePosition();
+    raylib_Vector2 mouse = raylib.GetMousePosition();
     raylib.SetShaderValue(shader, mouseLocation, &mouse, SHADER_UNIFORM_VEC2);
     raylib.BeginDrawing();
     raylib.ClearBackground(COLOR_BLACK);
