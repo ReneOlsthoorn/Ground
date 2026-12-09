@@ -276,7 +276,7 @@ namespace GroundCompiler
             /*
               mov   rax, 1
               mov   ?, rax
-              mov   rax, 0    --> this one is important, else rax might be used somewhere else in the code
+              mov   rax, ?    --> this one is important, else rax might be used somewhere else in the code
 
             becomes:
               mov   ?, 1
@@ -286,7 +286,7 @@ namespace GroundCompiler
                 (getLin(ref input, index + 2)?.CompDest == "mov;rax"))
             {
                 LinearIR el2 = getLin(ref input, index + 1)!;
-                el2.SourceOperand = $"qword {linObj.SourceOperand}";
+                el2.SourceOperand = $"{linObj.SourceOperand}";
                 input[index] = "";
                 input[index + 1] = el2;
             }
@@ -302,6 +302,40 @@ namespace GroundCompiler
                 ((getLin(ref input, index + 1)?.CompDest == "mov;rax") || (getLin(ref input, index + 1)?.CompDest == "mov;eax")) && (getLin(ref input, index + 1)?.Comp != "mov;eax;eax"))
             {
                 input[index] = "";
+            }
+
+            /*
+              push  rax
+              pop   rcx
+
+            becomes:
+              mov   rcx, rax
+            */
+            if (linObj.Instruction == "push" &&
+                (getLin(ref input, index + 1)?.Instruction == "pop"))
+            {
+                LinearIR newMov = new LinearIR($"mov", getLin(ref input, index + 1)?.DestinationOperand, linObj.DestinationOperand);
+                input[index] = "";
+                input[index + 1] = newMov;
+            }
+
+            /*
+              mov   rax, 32800
+              push  rax
+              mov   rax, ?
+
+            becomes:
+              push  32800
+              mov   rax, ?
+            */
+            if (linObj.CompDest == "mov;rax" && linObj.SourceIsImmediateInteger() &&
+                (getLin(ref input, index + 1)?.CompDest == "push;rax") &&
+                ((getLin(ref input, index + 2)?.CompDest == "mov;rax") || (getLin(ref input, index + 2)?.CompDest == "lea;rax")))
+            {
+                LinearIR el2 = getLin(ref input, index + 1)!;
+                el2.DestinationOperand = $"{linObj.SourceOperand}";
+                input[index] = "";
+                input[index + 1] = el2;
             }
         }
 
@@ -375,9 +409,8 @@ namespace GroundCompiler
             else
                 Writeline($"{key} = {value}");
         }
-        public LinearIR CodeIR(string? instr, string? op1 = null, string? op2 = null)
+        public LinearIR CodeIR(string instr, string? op1 = null, string? op2 = null)
         {
-            if (instr == "mov" && op1 == "r10" && op2 == "rsp") { int breakpoint = 1; }
             LinearIR ir = new LinearIR(instr, op1, op2);
             generatedCode.Add(ir);
             return ir;
@@ -1168,10 +1201,14 @@ namespace GroundCompiler
             else
             {
                 var nrBytes = datatype.SizeInBytes;
-                if (nrBytes < 4)
-                    CodeIR("xor", "rax", "rax");
-
-                CodeIR("mov", $"{cpu.RAX_Register_Sized(nrBytes)}", $"{cpu.FasmSizeIndicator(nrBytes)} [{reg}+{instVar}]");
+                if (nrBytes == 8)
+                    CodeIR("mov", "rax", $"qword [{reg}+{instVar}]");
+                else if (nrBytes == 4)
+                    CodeIR("mov", "eax", $"dword [{reg}+{instVar}]");
+                else if (nrBytes == 2)
+                    CodeIR("movzx", "eax", $"word [{reg}+{instVar}]");
+                else if (nrBytes == 1)
+                    CodeIR("movzx", "eax", $"byte [{reg}+{instVar}]");
             }
         }
 
