@@ -146,34 +146,17 @@ namespace GroundCompiler
                             emitter.CodeIR("mov", "[rdx]", "al");
                         cpu.FreeRegister("rdx");    //emitter.PopRegister("rdx");
                     }
-                    else if (stmt.InitializerNode.Properties.ContainsKey("StructResultLinux64"))
+                    else if (stmt.InitializerNode.Properties.ContainsKey("StructResultLinuxType"))
                     {
+                        //only for results from 8 till 16 bytes
                         cpu.ReserveRegister("r9");
                         emitter.CodeIR("mov", "r9", $"qword [rbp-{assemblyVarName}]");
-                        int nrBytes = (int)stmt.InitializerNode.Properties["StructResultLinux64"];
-
-                        if (stmt.InitializerNode.Properties.ContainsKey("StructResultLinux64Float"))
-                        {
-                            if (nrBytes == 16)
-                                Compiler.Error("No implemented yet (waiting for the first usage)");
-                            else if (nrBytes == 8)
-                                emitter.CodeIR("movq", "[r9]", "xmm0");
-                            else if (nrBytes == 4)
-                                emitter.CodeIR("movd", "[r9]", "xmm0");
-                        }
+                        int nrBytes = (int)stmt.InitializerNode.Properties["StructResultLinuxSize"];
+                        string theResultType = (string)stmt.InitializerNode.Properties["StructResultLinuxType"]!;
+                        if (theResultType == "float")
+                            emitter.StoreLinuxFloatResultInLocation(nrBytes, "r9");
                         else
-                        {
-                            if (nrBytes == 16)
-                                Compiler.Error("No implemented yet (waiting for the first usage)");
-                            else if (nrBytes == 8)
-                                emitter.CodeIR("mov", "[r9]", "rax");
-                            else if (nrBytes == 4)
-                                emitter.CodeIR("mov", "[r9]", "eax");
-                            else if (nrBytes == 2)
-                                emitter.CodeIR("mov", "[r9]", "ax");
-                            else if (nrBytes == 1)
-                                emitter.CodeIR("mov", "[r9]", "al");
-                        }
+                            emitter.StoreLinuxIntegerResultInLocation(nrBytes, "r9");
                         cpu.FreeRegister("r9");
                     }
                     else

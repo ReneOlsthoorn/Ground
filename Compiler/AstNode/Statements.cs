@@ -734,16 +734,33 @@ namespace GroundCompiler.Statements
             return result;
         }
 
+        public string LinuxResultLayout()
+        {
+            //hier kun je vreemde layout's detecteren, zoals een boolean en float32, die geheel in rax teruggegeven wordt.
+            //later kun je dan een specifiek scenario uitprogrammeren voor die layout.
+            if (IsFloatingPointStruct())
+                return "float";
+            else if (IsIntegerStruct())
+                return "integer";
+            
+            Compiler.Error("Layout not implemented yet.");
+            return "integer";
+        }
+
         public bool IsFloatingPointStruct()
         {
-            bool result = true;
             foreach (var inst in this.InstanceVariableNodes)
-            {
-                bool isFloat = inst.ResultType.Contains(Datatype.TypeEnum.FloatingPoint);
-                if (!isFloat)
-                    result = false;
-            }
-            return result;
+                if (!inst.ResultType.Contains(Datatype.TypeEnum.FloatingPoint))
+                    return false;
+            return true;
+        }
+
+        public bool IsIntegerStruct()
+        {
+            foreach (var inst in this.InstanceVariableNodes)
+                if (!(inst.ResultType.Contains(Datatype.TypeEnum.Integer) || inst.ResultType.Contains(Datatype.TypeEnum.Pointer)))
+                    return false;
+            return true;
         }
 
         public void SetPacked() => this.Properties["alignment"] = "packed";

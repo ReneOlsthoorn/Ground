@@ -498,8 +498,13 @@ namespace GroundCompiler
                 emitter.Push8BytesForStackAlignment();
             }
 
+            string? reserveTmpRegister = null;
             if (lpm!.totalStackByteSize > 0)
-                emitter.ReserveOnRSP(lpm.totalStackByteSize, "r10");
+            {
+                reserveTmpRegister = emitter.cpu.GetTmpRegister();
+                emitter.cpu.FreeRegister(reserveTmpRegister);
+                emitter.ReserveOnRSP(lpm.totalStackByteSize, reserveTmpRegister);
+            }
 
 
             List<FunctionParameter> fPars = theFunction!.FunctionStmt.Parameters;
@@ -551,23 +556,7 @@ namespace GroundCompiler
 
                 emitter.Push(arg.ExprType);
             }
-
-
-            int registerIndex = 0;
-            if (!compiler.session.CompileForLinux)
-            {
-                /* When the returntype is bigger than 8 bytes, when need to reserve space on the stack and put it in RCX */
-                if (dllFunctionSymbol.FunctionStmt.ResultDatatype?.isClass() ?? false)
-                {
-                    int nrBytes = dllFunctionSymbol.FunctionStmt.ResultDatatype.SizeInBytes;
-                    if (nrBytes > 8)
-                    {
-                        emitter.ReserveOnStack(nrBytes, "rcx");
-                        registerIndex += 1;
-                    }
-                }
-            }
-
+            
             nrArguments = expr.ArgumentNodes.Count;
 
             string groupName = (string)dllFunctionSymbol.FunctionStmt.Properties["group"];
@@ -596,7 +585,7 @@ namespace GroundCompiler
             }
 
             if (lpm.totalStackByteSize > 0)
-                emitter.FreeOnRSP(lpm.totalStackByteSize);
+                emitter.FreeOnRSP(lpm.totalStackByteSize, reserveTmpRegister);
 
             int resultRAXsize = dllFunctionSymbol.FunctionStmt.Result_RAX_Register_Size();
             ZeroOut_Normal_RAX_result(resultRAXsize);
@@ -607,14 +596,11 @@ namespace GroundCompiler
                 var classStatement = dllFunctionSymbol.FunctionStmt.ResultDatatype.Properties["classStatement"] as ClassStatement;
                 if (classStatement != null && classStatement.CanBeCompressedToRegister_linux64())
                 {
-                    this.expr.Properties["StructResultLinux64"] = classStatement.SizeInBytes();
-                    if (classStatement.IsFloatingPointStruct())
-                        this.expr.Properties["StructResultLinux64Float"] = true;
+                    this.expr.Properties["StructResultLinuxType"] = classStatement.LinuxResultLayout();
+                    this.expr.Properties["StructResultLinuxSize"] = classStatement.SizeInBytes();
                 }
             }
-
-            lpm.RetrieveLargerResult();
-
+            //lpm.RetrieveLargerResult();
             return true;
         }
 

@@ -208,8 +208,8 @@ public class LinuxAbiParameterManager
         if (dllFunctionSymbol.FunctionStmt.ResultDatatype?.isClass() ?? false)
         {
             int nrBytes = dllFunctionSymbol.FunctionStmt.ResultDatatype.SizeInBytes;
-            if (nrBytes > 8 && nrBytes <= 16)
-                linuxCopyResultBytes = nrBytes;
+            //if (nrBytes > 8 && nrBytes <= 16)
+            //    linuxCopyResultBytes = nrBytes;
                         
             if (nrBytes > 16)
             {

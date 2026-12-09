@@ -186,7 +186,8 @@ while (StatusRunning)
 		fireBufferOld[(SCREEN_WIDTH*(SCREEN_HEIGHT-3))+f] = 0xff;
 
 asm {
-  push	rsi rdi
+  push	rsi
+  push  rdi
   mov	rcx, 0
   mov	rsi, [logo_p]
   mov	rdi, [fireBufferOld@main]
@@ -201,7 +202,8 @@ asm {
   add	rcx, 1
   cmp	rcx, GC_SCREEN_WIDTH*108
   jne	.logoPixel
-  pop	rdi rsi
+  pop	rdi
+  pop   rsi
 }
 
 	for (int y = 0; y < (SCREEN_HEIGHT-1); y++) {

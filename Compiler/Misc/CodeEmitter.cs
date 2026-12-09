@@ -377,7 +377,7 @@ namespace GroundCompiler
         }
         public LinearIR CodeIR(string? instr, string? op1 = null, string? op2 = null)
         {
-            //if (instr == "mov" && op1 == "[rdx]" && op2 == "rax") { int breakpoint = 1; }
+            if (instr == "mov" && op1 == "r10" && op2 == "rsp") { int breakpoint = 1; }
             LinearIR ir = new LinearIR(instr, op1, op2);
             generatedCode.Add(ir);
             return ir;
@@ -586,13 +586,15 @@ namespace GroundCompiler
             {
                 cpu.ReserveRegister(register);
                 CodeIR("mov", $"{register}", "rsp");
-                cpu.FreeRegister(register);
             }
         }
-        public void FreeOnRSP(int size)
+        public void FreeOnRSP(int size, string? register = null)
         {
             if (size > 0)
                 CodeIR("add", "rsp", $"0x{size.ToString("x")}");
+            
+            if (register != null)
+                cpu.FreeRegister(register);
         }
 
         public void PopFloat(string? register = null)
@@ -1351,6 +1353,58 @@ namespace GroundCompiler
             else if (nrBytes == 1)
                 CodeIR("movzx", "al", indirectStr);
         }
+
+        public void StoreLinuxIntegerResultInLocation(int nrBytes, string reg = "r9")
+        {
+            if (nrBytes == 16)
+            {
+                CodeIR("mov", $"[{reg}]", "rax");
+                CodeIR("mov", $"[{reg}+8]", "rdx");
+            }
+            else if (nrBytes == 12)
+            {
+                CodeIR("mov", $"[{reg}]", "rax");
+                CodeIR("mov", $"[{reg}+8]", "edx");
+            }
+            else if (nrBytes == 10)
+            {
+                CodeIR("mov", $"[{reg}]", "rax");
+                CodeIR("mov", $"[{reg}+8]", "dx");
+            }
+            else if (nrBytes == 9)
+            {
+                CodeIR("mov", $"[{reg}]", "rax");
+                CodeIR("mov", $"[{reg}+8]", "dl");
+            }
+            else if (nrBytes == 8)
+                CodeIR("mov", $"[{reg}]", "rax");
+            else if (nrBytes == 4)
+                CodeIR("mov", $"[{reg}]", "eax");
+            else if (nrBytes == 2)
+                CodeIR("mov", $"[{reg}]", "ax");
+            else if (nrBytes == 1)
+                CodeIR("mov", $"[{reg}]", "al");
+        }
+        
+        public void StoreLinuxFloatResultInLocation(int nrBytes, string reg = "r9")
+        {
+            if (nrBytes == 16)
+            {
+                CodeIR("movq", $"[{reg}]", "xmm0");
+                CodeIR("movq", $"[{reg}+8]", "xmm1");
+            }
+            else if (nrBytes == 12)
+            {
+                CodeIR("movq", $"[{reg}]", "xmm0");
+                CodeIR("movd", $"[{reg}+8]", "xmm1");
+            }
+            else if (nrBytes == 8)
+                CodeIR("movq", $"[{reg}]", "xmm0");
+            else if (nrBytes == 4)
+                CodeIR("movd", $"[{reg}]", "xmm0");
+            else
+                Compiler.Error("Size not supported");
+        }        
 
         public void LoadBasedIndexToCurrent(int nrBytes, string baseReg, string indexReg, Datatype targetType)
         {
