@@ -571,11 +571,11 @@ namespace GroundCompiler.Expressions
         {
             get
             {
-                if (MemberNode != null)
-                    yield return MemberNode;
-
                 foreach (AstNode node in IndexNodes)
                     yield return node;
+
+                if (MemberNode != null)
+                    yield return MemberNode;
             }
         }
 
@@ -733,11 +733,11 @@ namespace GroundCompiler.Expressions
         {
             get
             {
-                if (LeftNode != null)
-                    yield return LeftNode;
-
                 if (RightNode != null)
                     yield return RightNode;
+
+                if (LeftNode != null)
+                    yield return LeftNode;
             }
         }
 

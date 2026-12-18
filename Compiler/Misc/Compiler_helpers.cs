@@ -34,11 +34,6 @@ namespace GroundCompiler
             Console.ResetColor();
         }
 
-
-        public void PrintAst(Expression expr) { emitter.Writeline(";" + AstPrint.Print(expr)); }
-        public void PrintAst(Statement stmt) { emitter.Writeline(";" + AstPrint.Print(stmt)); }
-
-
         public void EmitExpression(Expression expr, Datatype targetType)
         {
             if (expr is Literal exprLiteral && targetType.Name == "byte")
@@ -46,7 +41,6 @@ namespace GroundCompiler
 
             this.EmitExpression(expr);
         }
-
 
         public void EmitFunctions(List<FunctionStatement> usedFunctions)
         {
@@ -58,7 +52,9 @@ namespace GroundCompiler
                 var emittedProcedure = new EmittedProcedure(functionStatement: funcStatement, classStatement: null, emitter);
                 emittedProcedure.MainCallback = () =>
                 {
+                    TraceEnter(funcStatement.BodyNode);
                     VisitorBlock(funcStatement.BodyNode);
+                    TraceExit(funcStatement.BodyNode);
                 };
                 emittedProcedure.Emit();
             }
@@ -72,7 +68,9 @@ namespace GroundCompiler
                 var emittedClass = new EmittedClass(classStatement, emitter);
                 emittedClass.MethodCallback = (aMethod) =>
                 {
+                    TraceEnter(aMethod.BodyNode);
                     VisitorBlock(aMethod.BodyNode);
+                    TraceExit(aMethod.BodyNode);
                 };
                 emittedClass.Emit();
             }

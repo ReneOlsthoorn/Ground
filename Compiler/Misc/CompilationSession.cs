@@ -31,6 +31,8 @@ namespace GroundCompiler
         public bool IsCurrentlyOnWindows { get { return !this.IsCurrentlyOnLinux; } }
         public bool CompileForLinux = false;
         public bool CompileForNASM = true;
+        public bool WriteAST = false;
+        public AstCodeTracker? AstCodeTracker = null;
         public string GeneratedCode;
 
         public PreProcessor PreProcessor;

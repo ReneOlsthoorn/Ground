@@ -4,20 +4,19 @@ This is the compiler for the programming language `Ground` for Linux and Windows
 computing. It allows mixing high-level programming constructs with x86-64. The assembly can be added anywhere in the 
 Ground code, so the programmer stays in control of the CPU.  
   
-Ground has constructs like `class` and `function`, statements like `if`, `for` and `while`, datatypes 
-like `int`, `float`, `byte`, `string` and arrays. See file `unittests.g` for some syntax examples.  
+Ground supports classes, functions and arrays, statements like `if`, `for` and `while`, datatypes 
+like `int`, `float`, `byte`, `string`. See file `unittests.g` for syntax examples.  
   
-Ground variables can be referenced in assembly by using the generated symbolic constants. The compiler itself is 
-written in C# and generates x86-64 assembly which is assembled by [NASM](https://www.nasm.us/) on Linux and 
+Ground variables can be referenced in the inserted assembly by using the generated symbolic constants. The compiler 
+itself is written in C# and generates x86-64 assembly which is assembled by [NASM](https://www.nasm.us/) on Linux and 
 [FASM 2](https://flatassembler.net/) on Windows.  
 The generated code is poured into an assembly template which can be freely chosen. This will result in small executable 
-files when the template is chosen wisely. For instance, there is a `console` template which opens the console, but 
-also a sdl3 template which doesn't have a console and is useful when starting `SDL3` applications. The latest added
-template is the `raylib` template which you can use to execute GPU code. Ofcourse you can create your own template.  
+files when the template is chosen wisely. For instance, there is a console template which opens the console, but 
+also a `SDL3` and `raylib` template which doesn't have a console. You can also create your own template.  
   
 The `hello-world.g` is 43 bytes, the generated `hello-world.exe` is 4k on Windows and 21k on Linux.  
-Ground .EXE files on Windows will be small because most external code is loaded at load-time. The usage of the known 
-system DLLs, like `ucrtbase` or `msvcrt`, is promoted. No Visual C++ redistributable installations are needed.  
+Ground executable files on Windows will be small because most external code is loaded at load-time. The usage of the 
+known system DLLs, like `ucrtbase` or `msvcrt`, is promoted. No Visual C++ redistributable installations are needed.  
 Several game examples are included with Ground, like racer.g:
 <p align="center">
 <img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Resources/Ground_Racer.gif?raw=true" width="500" />
@@ -48,9 +47,11 @@ We can replace a statement with x86-64:
 ```
 
 The `asm` block is literally copied to the assembler. If you want, you can inspect the generated .asm file to see 
-every detail. Reading it will give you knowledge of the x86-64 WIN32 runtime environment, 
-the [PE format](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format) and 
-the [x64 calling convention](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention).  
+every detail. Reading it will give you insight into the way an executable is created on Linux or Windows.  
+You are shielded from the [Linux ELF format](https://wiki.osdev.org/ELF) or
+[Windows PE format](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format) but knowledge of the foreign 
+function interface (FFI) like [Linux System V AMD64 abi](https://refspecs.linuxbase.org/elf/x86_64-abi-0.99.pdf) or 
+[Windows x64 calling convention](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention) cannot be avoided.  
 
 ### How to run Ground on Windows
 In your `Ground` root folder you have a file named `LoadResources.bat`. Run it.  
@@ -69,8 +70,8 @@ Ground needs several libraries and packages. The following packages need to be i
 * sudo pacman -S nasm
 * other needed libraries are: dotnet-sdk, base-devel, sdl3_image, sdl3_mixer, raylib, box2d
 
-The `Examples` folder contains the programs that work both Windows and Linux. A good IDE to use for compiling and 
-running Ground is `Rider` by Jetbrains. It is free for non-commercial usage.
+The `Examples` folder contains the programs that work both Windows and Linux. A good Free IDE to use for compiling and 
+running Ground is [Passenger](https://passenger-ide.net/).
 
 ### Running other examples
 When the resources are downloaded, you can change line 24 in Program.cs `fileName = "bertus.g";` to 
@@ -96,10 +97,10 @@ In x86-64, this functionality is done with one statement:
 ```
 bswap eax
 ```
-Surely, `Kotlin`, `Java` or `C#` will allow you to insert x86-64 assembly... NOT!!  
-Surely, `C/C++` will allow you to use `bswap` easily... NOT!!  
+Does `Kotlin`, `Java` or `C#` allow you to insert x86-64 assembly? ... No.  
+Surely the lowlevel `C/C++` will allow you to use `bswap`? ... Also not.  
 The modern software industry has turned it's back on high performance computing. According to them native assemblies
-are much too dangerous!  
+are dangerous!  
 In modernity, security is prevalent above performance. "Write once, run anywhere" is the mantra. It cripples, however. 
 Your PC is specific. Use these specifics to get the maximum performance!
 
@@ -456,20 +457,6 @@ to choose from these days. C#, Java, Smalltalk, Pharo and Python can be skipped 
 So, now you understand why `Ground` is necessary :-)  
 There is only one CPU in your PC. Get a grip on it and let it dance!
 
-### Windows: How to make the current thread realtime
-```
-ptr processHandle = kernel32.GetCurrentProcess();
-int oldPriorityClass = kernel32.GetPriorityClass(processHandle);
-kernel32.SetPriorityClass(processHandle, KERNEL32_HIGH_PRIORITY_CLASS);
-ptr thread1Handle = kernel32.GetCurrentThread();
-int oldThread1Prio = kernel32.GetThreadPriority(thread1Handle);
-kernel32.SetThreadPriority(thread1Handle, g.kernel32_THREAD_PRIORITY_TIME_CRITICAL);
-
-[ Mainloop ]
-
-kernel32.SetThreadPriority(thread1Handle, oldThread1Prio);
-kernel32.SetPriorityClass(processHandle, oldPriorityClass);
-```
 
 ### State of Ground : Alpha
 The Ground language is `Alpha`, so do not use the language if you look for a stable language.
@@ -540,11 +527,21 @@ seems to be a template/macro engine and `FASM 2` is a set of templates. It has s
 macros. When I look at the opengl example, I conclude that fasmg and fasm2 makes code difficult. So, for Linux Ground moved to 
 NASM, which is a traditional assembler with already APX implemented in it. APX is fun: 32 registers, 3 operand instructions. Yeah Buddy!  
 Until Intel 'Nova Lake' or AMD Zen 7 is available for purchase, Ground will still use FASM 2 on Windows.  
+A thing to note is that `NASM` cannot force the use of a specific function in a specific shared library. On Linux, when a dynamically 
+linked program runs, the dynamic linker (ld.so) resolves function symbols in a specific order. Once it finds the first definition 
+of a function, it stops looking and binds the call to that implementation. With the LD_PRELOAD functionality, you can put your 
+library first, so you can override all functions in a program. Handy for debugging, bad for security.  
+In linux, a functionname is just a string and to avoid several functions having the same name and therefore becoming unreachable, 
+every C library chooses a prefix in all functionnames.
 
-### General future direction
+### General future direction of Ground
 Raylib can play .xm module music, play samples at a certain pitch and has support for shaders. SDL3 is also a good library, but
 has less features out of the box. So raylib will be the default game programming library, Linux will be the default OS and NASM
 the default assembler.
+
+### Expert Programming Advise
+Local executables are pushed out. A.I. can reverse engineer the executables. HTML, CSS, Javascript, Typescript, WebAssemblies and 
+WebGL seems to be the future. A.I. will make it easier to develop for this complex stack.
 
 ### Smoothscroller
 <p align="center">
@@ -704,15 +701,7 @@ Tempo Typen</p>
 2026.05: Several `GLSL` examples added. f32 literals added.  
 2026.06: Support for nested properties and automatic dereferencing of pointer related code. Tempo Typen added.  
 2026.08: Support for `Linux` added. Started implementation of the `System V AMD64 ABI`.  
-2026.09: Problems with Soloud(crashes) and Mikmod(very slow) on Linux. Now using SDL3_mixer for playing a mod. 
-Games Bertus, Bugs, HighNoon, Snake and most raylib examples made working for Linux (`Manjaro` in my case).  
+2026.09: Problems with Soloud(crashes) and Mikmod(very slow) on Linux. Now using SDL3_mixer for playing a mod. Some examples made working for Linux (`Manjaro` in my case).  
 2026.10: Continued to work on the `System V AMD64 ABI`. Move to `NASM` for Linux. Removed Soloud.  
-2026.11: Upgraded Windows assembler to `FASM 2`. Refactored FunctionCall. The previous large method was 
-knocked over and tranformed into a class that has different methods for internal function calls, winX64 and linux 
-system calls. New keyword: `volatile`. Use it to prevent the optimizer from caching the value. Normally, when
-you change a variable in an asm-block, you define the variable as volatile. The emitter now accepts Linear IR objects, 
-so Ground can do peephole optimizations with them. The results are great! The generated code is smaller and thus faster.  
-2026.12: Replaced Chipmunk with Box2d. Chipmunk has a freezing issue in several builds on Linux and MSYS2 on Window. 
-Due to this problem I also had to build my own Chipmunk.dll on Windows, which makes the resource.zip big. Chipmunk must be
-compiled with "-ffast-math -fno-finite-math-only". After debugging another day, I removed the complete library and went to
-Box2d.
+2026.11: Upgraded Windows assembler to `FASM 2`. Refactored FunctionCall. New keyword: `volatile`. Use it to prevent the optimizer from removing your variable.  
+2026.12: Peephole optimizations added. The results are great! Also replaced Chipmunk with Box2d due to a freeze issue with the MSYS2 and Linux Chipmunk DLLs.  

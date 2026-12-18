@@ -1,5 +1,6 @@
 ﻿using GroundCompiler.Expressions;
 using GroundCompiler.Statements;
+using System.ComponentModel.Design;
 using System.Globalization;
 
 namespace GroundCompiler
@@ -24,6 +25,14 @@ namespace GroundCompiler
             this.DestinationOperand = destinationOperand;
             this.SourceOperand = sourceOperand;
             this.Properties = new Dictionary<string, object?>();
+        }
+
+        public LinearIR Change(string instruction, string? destinationOperand = null, string? sourceOperand = null)
+        {
+            this.Instruction = instruction;
+            this.DestinationOperand = destinationOperand;
+            this.SourceOperand = sourceOperand;
+            return this;
         }
 
         public string InstructionPadded
@@ -79,7 +88,6 @@ namespace GroundCompiler
             }
         }
 
-        public bool IsPop() => Instruction?.ToLowerInvariant() == "pop";
         public string? theSetInstructionCondition() {
             if (Instruction?.ToLowerInvariant()?.StartsWith("set") ?? false)
             {
@@ -91,10 +99,10 @@ namespace GroundCompiler
             return null;
         }
 
-        public bool SourceIsImmediateInteger()
+        public bool SourceIsImmediateInt32()
         {
             if (SourceOperand == null) return false;
-            return (int.TryParse(SourceOperand, out _));
+            return (Int32.TryParse(SourceOperand, out _));
         }
 
         public bool IsDestinationIntegerRegister()
@@ -116,6 +124,7 @@ namespace GroundCompiler
         public List<object> generatedCode;
         public int FramePosition;
         private CompilationSession session;
+        public long EmitCounter;
 
         // When entering a function, the stack is always unaligned, because the returnaddress is on the stack.
         // So StackPos is always -8 when starting a procedure.
@@ -132,6 +141,7 @@ namespace GroundCompiler
             GeneratedCode_Main = new List<string>();
             GeneratedCode_Procedures = new List<string>();
             GeneratedCode_Data = new List<string>();
+            EmitCounter = 0;
         }
 
         public List<LinearIR>? GetLinearIR_Range(ref List<object> input, int index, int size)
@@ -148,7 +158,7 @@ namespace GroundCompiler
             return result;
         }
 
-        public LinearIR? getLin(ref List<object> input, int index)
+        public LinearIR? getIR(ref List<object> input, int index)
         {
             if (input.Count <= index)
                 return null;
@@ -208,8 +218,7 @@ namespace GroundCompiler
                         string? condition = list[1].theSetInstructionCondition();
                         if (condition != null)
                         {
-                            LinearIR conditionalJump = new LinearIR($"jn{condition}", list[4].DestinationOperand);
-                            input[index + 1] = conditionalJump;
+                            ((LinearIR)input[index + 1]).Change($"jn{condition}", list[4].DestinationOperand);
                             for (int i = 2; i <= 4; i++)
                                 input[index + i] = "";
                         }
@@ -227,7 +236,7 @@ namespace GroundCompiler
             becomes:
                 cmp   rax, ?
                 jne   L0
-             */
+            */
             if (linObj.Properties.ContainsKey("hint peephole int == !=") && (index + 8 < listSize))
             {
                 List<LinearIR>? list = GetLinearIR_Range(ref input, index, 6);
@@ -243,8 +252,8 @@ namespace GroundCompiler
                         string condition = eq ? "ne" : "e";
                         if (condition != null)
                         {
-                            input[index] = new LinearIR($"cmp", list[0].DestinationOperand, list[0].SourceOperand);
-                            input[index + 1] = new LinearIR($"j{condition}", list[5].DestinationOperand);
+                            ((LinearIR)input[index]).Change($"cmp", list[0].DestinationOperand, list[0].SourceOperand);
+                            ((LinearIR)input[index + 1]).Change($"j{condition}", list[5].DestinationOperand);
                             for (int i = 2; i <= 5; i++)
                                 input[index + i] = "";
                         }
@@ -263,11 +272,11 @@ namespace GroundCompiler
             */
             if (linObj.CompDest == "mov;rax")
             {
-                if ((getLin(ref input, index + 1)?.CompDest == "push;rax") &&
-                    (getLin(ref input, index + 2)?.CompDest == "mov;rax") &&
-                    (getLin(ref input, index + 3)?.Instruction == "pop") && (getLin(ref input, index + 3)?.IsDestinationIntegerRegister() ?? false))
+                if ((getIR(ref input, index + 1)?.CompDest == "push;rax") &&
+                    (getIR(ref input, index + 2)?.CompDest == "mov;rax") &&
+                    (getIR(ref input, index + 3)?.Instruction == "pop") && (getIR(ref input, index + 3)?.IsDestinationIntegerRegister() ?? false))
                 {
-                    linObj.DestinationOperand = getLin(ref input, index + 3)?.DestinationOperand;
+                    linObj.DestinationOperand = getIR(ref input, index + 3)?.DestinationOperand;
                     input[index + 1] = "";
                     input[index + 3] = "";
                 }
@@ -279,14 +288,19 @@ namespace GroundCompiler
               mov   rax, ?    --> this one is important, else rax might be used somewhere else in the code
 
             becomes:
-              mov   ?, 1
-             */
-            if (linObj.CompDest == "mov;rax" && linObj.SourceIsImmediateInteger() &&
-                (getLin(ref input, index + 1)?.CompSrc == "mov;rax") &&
-                (getLin(ref input, index + 2)?.CompDest == "mov;rax"))
+              mov   qword ?, 1
+              mov   rax, ?
+            */
+            if (linObj.CompDest == "mov;rax" && linObj.SourceIsImmediateInt32() &&
+                (getIR(ref input, index + 1)?.CompSrc == "mov;rax") &&
+                (getIR(ref input, index + 2)?.CompDest == "mov;rax"))
             {
-                LinearIR el2 = getLin(ref input, index + 1)!;
+                LinearIR el2 = getIR(ref input, index + 1)!;
                 el2.SourceOperand = $"{linObj.SourceOperand}";
+
+                if (!el2.IsDestinationIntegerRegister() && !el2.DestinationOperand.StartsWith("qword"))
+                    el2.DestinationOperand = $"qword {el2.DestinationOperand}";
+
                 input[index] = "";
                 input[index + 1] = el2;
             }
@@ -299,7 +313,7 @@ namespace GroundCompiler
               mov   rax, ?
              */
             if (linObj.Comp == "xor;eax;eax" &&
-                ((getLin(ref input, index + 1)?.CompDest == "mov;rax") || (getLin(ref input, index + 1)?.CompDest == "mov;eax")) && (getLin(ref input, index + 1)?.Comp != "mov;eax;eax"))
+                ((getIR(ref input, index + 1)?.CompDest == "mov;rax") || (getIR(ref input, index + 1)?.CompDest == "mov;eax")) && (getIR(ref input, index + 1)?.Comp != "mov;eax;eax"))
             {
                 input[index] = "";
             }
@@ -312,11 +326,10 @@ namespace GroundCompiler
               mov   rcx, rax
             */
             if (linObj.Instruction == "push" &&
-                (getLin(ref input, index + 1)?.Instruction == "pop"))
+                (getIR(ref input, index + 1)?.Instruction == "pop"))
             {
-                LinearIR newMov = new LinearIR($"mov", getLin(ref input, index + 1)?.DestinationOperand, linObj.DestinationOperand);
                 input[index] = "";
-                input[index + 1] = newMov;
+                ((LinearIR)input[index + 1]).Change($"mov", getIR(ref input, index + 1)?.DestinationOperand, linObj.DestinationOperand);
             }
 
             /*
@@ -328,11 +341,11 @@ namespace GroundCompiler
               push  32800
               mov   rax, ?
             */
-            if (linObj.CompDest == "mov;rax" && linObj.SourceIsImmediateInteger() &&
-                (getLin(ref input, index + 1)?.CompDest == "push;rax") &&
-                ((getLin(ref input, index + 2)?.CompDest == "mov;rax") || (getLin(ref input, index + 2)?.CompDest == "lea;rax")))
+            if (linObj.CompDest == "mov;rax" && linObj.SourceIsImmediateInt32() &&
+                (getIR(ref input, index + 1)?.CompDest == "push;rax") &&
+                ((getIR(ref input, index + 2)?.CompDest == "mov;rax") || (getIR(ref input, index + 2)?.CompDest == "lea;rax")))
             {
-                LinearIR el2 = getLin(ref input, index + 1)!;
+                LinearIR el2 = getIR(ref input, index + 1)!;
                 el2.DestinationOperand = $"{linObj.SourceOperand}";
                 input[index] = "";
                 input[index + 1] = el2;
@@ -394,7 +407,14 @@ namespace GroundCompiler
             return result;
         }
 
-        public void Writeline(string text) { generatedCode.Add(text + "\r\n"); }
+        public void AddGeneratedCode(object theCode)
+        {
+            generatedCode.Add(theCode);
+            if (session.AstCodeTracker != null)
+                session.AstCodeTracker.AddGeneratedCode(EmitCounter++, theCode);
+        }
+
+        public void Writeline(string text) { AddGeneratedCode(text + "\r\n"); }
         public void WriteDefine(string key, string value)
         {
             if (session.CompileForNASM)
@@ -412,7 +432,7 @@ namespace GroundCompiler
         public LinearIR CodeIR(string instr, string? op1 = null, string? op2 = null)
         {
             LinearIR ir = new LinearIR(instr, op1, op2);
-            generatedCode.Add(ir);
+            AddGeneratedCode(ir);
             return ir;
         }
         public string NewLabel() { return $"L{labelCounter++}"; }
@@ -458,8 +478,7 @@ namespace GroundCompiler
 
         public string EmitQuotedAssemblyString(string text)
         {
-            text = text.Replace("'", "\\27").Replace("\r", "\\0d").Replace("\n", "\\0a");
-            //text = text.Replace("\r", "',13,'").Replace("\n", "',10,'");
+            text = text.Replace("'", "\\27").Replace("\r", "\\0d").Replace("\n", "\\0a");    // text = text.Replace("\r", "',13,'").Replace("\n", "',10,'");
             text = System.Text.RegularExpressions.Regex.Replace(text, @"\\([0-9A-Fa-f]{2})", m =>
             {
                 string hex = m.Groups[1].Value;
@@ -483,14 +502,16 @@ namespace GroundCompiler
 
             CodeIR("sub","rsp",$"{stackSpaceNeeded}");
             StackSub(stackSpaceNeeded);
-/* The code below can be used to clear the allocated stack space. It would be better if the user called zero() on the array.
-            Codeline($"lea   rax, [rsp]");
-            Codeline($"push  rdi rcx");
-            Codeline($"mov   rdi, rax");
-            Codeline($"xor   eax, eax");
-            Codeline($"mov   rcx, { stackSpaceNeeded / 8 }");
-            Codeline($"rep   stosq");
-            Codeline($"pop   rcx rdi");  */
+            /* The code below can be used to clear the allocated stack space. It would be better if the user called zero() on the array.
+            CodeIR("lea", "rax", "[rsp]");
+            CodeIR("push", "rdi");
+            CodeIR("push", "rcx");
+            CodeIR("mov", "rdi", "rax");
+            CodeIR("xor", "eax", "eax");
+            CodeIR("mov", "rcx", $"{ stackSpaceNeeded / 8 }");
+            CodeIR("rep", "stosq");
+            CodeIR("pop", "rcx");  
+            CodeIR("pop", "rdi");     */
         }
 
         public void EndFunction(int returnPop = 0, bool noFrameRestoration = false)
@@ -1177,7 +1198,7 @@ namespace GroundCompiler
             else
             {
                 var nrBytes = targetType.SizeInBytes;
-                CodeIR("mov", $"{cpu.FasmSizeIndicator(nrBytes)} [{reg}+{instVar}]", $"{cpu.RAX_Register_Sized(nrBytes)}");
+                CodeIR("mov", $"{cpu.AsmSizeIndicator(nrBytes)} [{reg}+{instVar}]", $"{cpu.RAX_Register_Sized(nrBytes)}");
             }
         }
 
@@ -1215,7 +1236,7 @@ namespace GroundCompiler
         public void LeaInstanceVar(string instVar, string reg, Datatype datatype)
         {
             var nrBytes = datatype.SizeInBytes;
-            CodeIR("lea", "rax", $"{cpu.FasmSizeIndicator(nrBytes)} [{reg}+{instVar}]");
+            CodeIR("lea", "rax", $"{cpu.AsmSizeIndicator(nrBytes)} [{reg}+{instVar}]");
         }
 
         public void IncrementCurrent()

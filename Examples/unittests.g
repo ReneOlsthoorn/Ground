@@ -623,7 +623,6 @@ assert(tc.x++ == 3);
 assert(tc.x++ == 4);
 
 
-
 class b2BodyId struct
 {
 	i32 index1;
@@ -631,12 +630,13 @@ class b2BodyId struct
 	u16 generation;
 }
 
-b2BodyId tmp;
-tmp.index1 = 1;
+b2BodyId bodyTmp;
+bodyTmp.index1 = 9;
 
-b2BodyId[12] balls = [];
-*balls[0].index1 = 1;
-
+b2BodyId[12] balls2 = [];
+balls2[0].index1 = 10;
+assert(bodyTmp.index1 == 9);
+assert(balls2[0].index1 == 10);
 
 
 println("SUCCESS: unittests were completed with SUCCESS.");

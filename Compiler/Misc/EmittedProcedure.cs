@@ -104,12 +104,6 @@ namespace GroundCompiler
                 counter++;
             }
 
-            /* below, the lexparentframe handy was added, but it was never used...
-            theName = Emitter.AssemblyVariableNameForFunctionParameter(ProcedureName, "lexparentframe", GetGroupOrClassName());
-            Emitter.Writeline($"{theName} equ G_PARAMETER_LEXPARENT");
-            Emitter.Writeline($"{Emitter.UserfriendlyVariableNameForFunctionParameter(ProcedureName, "lexparentframe", GetGroupOrClassName())} equ rbp+G_PARAMETER_LEXPARENT");
-            */
-
             theName = Emitter.AssemblyVariableNameForFunctionParameter(ProcedureName, "this", GetGroupOrClassName());
             Emitter.WriteDefine($"{theName}", $"G_PARAMETER_THIS");
             Emitter.WriteDefine($"{Emitter.UserfriendlyVariableNameForFunctionParameter(ProcedureName, "this", GetGroupOrClassName())}", $"rbp+G_PARAMETER_THIS");   // positive from RBP, because the parameters are put on the stack before the procedure frame is created.
@@ -172,8 +166,6 @@ namespace GroundCompiler
 
             var generatedCode = Emitter.CloseGeneratedCode();
             Emitter.GeneratedCode_Main.InsertRange(0, generatedCode);
-            //if (Emitter.FramePosition > 0)
-            //    Emitter.GeneratedCode_Main.Insert(0, $"  sub   rsp, {Emitter.FramePosition}\r\n");
         }
 
         public void Emit()

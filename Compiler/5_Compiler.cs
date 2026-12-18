@@ -9,8 +9,7 @@ namespace GroundCompiler
     public partial class Compiler : Statement.IVisitor<object?>, Expression.IVisitor<object?>
     {
         public CPU_X86_64 cpu;
-        CodeEmitter emitter;
-        AstPrinter AstPrint = new AstPrinter();
+        public CodeEmitter emitter;
         readonly string CodeTemplateName;
         public CompilationSession session;
 
@@ -19,6 +18,8 @@ namespace GroundCompiler
             CodeTemplateName = session.PreProcessor.Template;
             cpu = new CPU_X86_64();
             emitter = new CodeEmitter(cpu, session.PreProcessor.Defines, session);
+            if (session.WriteAST)
+                session.AstCodeTracker = new AstCodeTracker();
         }
 
         public string LibrariesToInclude()
@@ -57,16 +58,31 @@ namespace GroundCompiler
             return tmpl;
         }
 
-        public void EmitStatement(Statement? stmt) { stmt?.Accept(this); }
-        public void EmitExpression(Expression? expr) { expr?.Accept(this); }
+        public void EmitStatement(Statement? stmt)
+        {
+            if (stmt == null) return;
+            TraceEnter(stmt);
+            stmt.Accept(this);
+            TraceExit(stmt);
+        }
 
+        public void EmitExpression(Expression? expr)
+        {
+            if (expr == null) return;
+            TraceEnter(expr);
+            expr.Accept(this);
+            TraceExit(expr);
+        }
+
+        public void TraceEnter(AstNode? node) { if (node != null) session.AstCodeTracker?.Enter(node); }
+        public void TraceExit(AstNode? node) { if (node != null) session.AstCodeTracker?.Exit(node); }
 
         public object? VisitorProgramNode(ProgramNode prog)
         {
             var mainProc = new EmittedProcedure(functionStatement: prog, classStatement: null, emitter, "main");
             mainProc.MainCallback = () =>
             {
-                VisitorBlock(prog.BodyNode!);
+                VisitorBlock(prog.BodyNode);
                 emitter.CloseGeneratedCode_Main();
 
                 int oldFramePos = emitter.FramePosition;
@@ -85,8 +101,11 @@ namespace GroundCompiler
         }
 
 
-        public object? VisitorBlock(BlockStatement stmt)
+        public object? VisitorBlock(BlockStatement? stmt)
         {
+            if (stmt == null)
+                return null;
+
             foreach (AstNode node in stmt.Nodes)
                 EmitStatement(node as Statement);
 

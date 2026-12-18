@@ -102,7 +102,7 @@ namespace GroundCompiler
             }
         }
 
-        public string FasmSizeIndicator(int nrBytes)
+        public string AsmSizeIndicator(int nrBytes)
         {
             switch (nrBytes)
             {

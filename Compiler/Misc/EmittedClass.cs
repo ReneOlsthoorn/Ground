@@ -65,25 +65,5 @@ namespace GroundCompiler
             Emitter.Writeline($"; Class {ClassName}  Size: {this.AmountStackSpaceToReserve()}");
         }
 
-        /*
-ASM_Function(1.1, 1, 2.2, 2, 3, 4, 3.3, 4.4, 5);
-
-sub rsp,50
-mov qword [rsp+40], 5
-movsd xmm0, qword [storage 4.4]
-movsd qword [rsp+38], xmm0
-movsd xmm0, qword [storage 3.3]
-movsd qword [rsp+30], xmm0
-mov qword [rsp+28], 4
-mov qword [rsp+20], 3
-mov r9, 2
-movsd xmm2, qword [storage 2.2]
-mov rdx, 1
-movsd xmm0, qword [storage 1.1]
-call <ASM_Function>
-add rsp,50
-         */
-
-
     }
 }

@@ -57,6 +57,8 @@ namespace GroundCompiler
                 //fileName = "sudoku.g";
                 //fileName = "tetrus.g";
                 //fileName = "unittests.g";
+                //fileName = "box2d_tennis.g";
+                //fileName = "3d.g";
 
                 fullPath = Path.GetFullPath(Path.Combine(currentDir, $"../../Examples/{fileName}"));
                 if (!File.Exists(fullPath)) { fullPath = Path.GetFullPath(Path.Combine(currentDir, $"../../Test/{fileName}")); }
@@ -64,8 +66,10 @@ namespace GroundCompiler
                 if (!File.Exists(fullPath) && session.IsCurrentlyOnLinux) { fullPath = Path.GetFullPath(Path.Combine(currentDir, $"../../Examples_Linux/{fileName}")); }
                 fileName = Path.GetFileNameWithoutExtension(fullPath);
 
-                //Cross Compilation (generate Linux Output on a Windows):  session.CompileForLinux = true;
+                //Cross Compilation (generate Linux Output on a Windows):
+                //session.CompileForLinux = true;
                 session.RunAfterCompilation = true;
+                //session.WriteAST = true;
 #else
                 Console.WriteLine("GroundCompiler. Error: provide a filename with extension .g");
                 return;
@@ -100,7 +104,7 @@ namespace GroundCompiler
 
             Console.WriteLine("*** Step 2: Parser: Convert tokens into an Abstract Syntax Tree.");
             theSession.Parser = new Parser(theSession, theSession.Tokens);
-            theSession.AST = theSession.Parser.GetAbstractSyntaxTree();                           //WriteASTDebugInfo(session.AST);
+            theSession.AST = theSession.Parser.GetAbstractSyntaxTree();
 
             Console.WriteLine("*** Step 3a: Type Checker. Initialize the Abstract Syntax Tree.");
             TypeChecker.Initialize(theSession.AST);
@@ -113,6 +117,12 @@ namespace GroundCompiler
             Console.WriteLine("*** Step 5: Compiler. Convert AST to x86-64 assembly.");
             theSession.Compiler = new Compiler(theSession);
             theSession.GeneratedCode = theSession.Compiler.GenerateAssembly(theSession.AST);
+
+            if (theSession.WriteAST)
+            {
+                Console.WriteLine($"*** {theSession.Compiler.emitter.EmitCounter} lines generated");
+                WriteAST(theSession.AST);
+            }
 
             Console.WriteLine("*** Assemble with FASM.");
             Assemble();
@@ -131,10 +141,10 @@ namespace GroundCompiler
             string outputAsmFilepath = $"{outputFilepath}.asm";
 
             File.WriteAllText(outputAsmFilepath, theSession.GeneratedCode);
-			
+
             if (theSession.IsCurrentlyOnWindows && theSession.CompileForLinux)
-                return; // Compiling for Linux on Windows does not need to go further then code generation.	
-			
+                return; // Compiling for Linux on Windows does not need to go further then code generation.
+
             Console.WriteLine("*** Start assembler.");
 
             string assemblerFilename = "";
@@ -166,8 +176,8 @@ namespace GroundCompiler
                 WorkingDirectory = currentDir
             };
 
-            System.Diagnostics.ProcessStartInfo info = startInfo;
-            System.Diagnostics.Process p = new System.Diagnostics.Process();
+            ProcessStartInfo info = startInfo;
+            Process p = new Process();
             p.StartInfo = info;
             p.Start();
             p.WaitForExit();
@@ -182,9 +192,9 @@ namespace GroundCompiler
                 string allLibs = string.Join(" ", libsToLink.Select(lib => $"-l{lib}"));
                 string processStart = $"{outputFilepath}.o -o {outputFilepath} -lm -lpthread -ldl -lrt {allLibs} -no-pie";
                 Console.WriteLine($"gcc {processStart}");
-                info = new System.Diagnostics.ProcessStartInfo("gcc", processStart);
+                info = new ProcessStartInfo("gcc", processStart);
                 info.WorkingDirectory = currentDir;
-                p = new System.Diagnostics.Process();
+                p = new Process();
                 p.StartInfo = info;
                 p.Start();
                 p.WaitForExit();
@@ -211,11 +221,13 @@ namespace GroundCompiler
         }
 
 
-        public void WriteASTDebugInfo(Statements.ProgramNode node)
+        public void WriteAST(Statements.ProgramNode programNode)
         {
-            var astPrinter = new AstPrinter();
-            foreach (AstNode statement in node.BodyNode.AllNodes())
-                Console.WriteLine(astPrinter.Print(statement));
+            string outputFilepath = Path.GetFullPath(Path.Combine(currentDir, $"{theSession.SourceFilename}.ast.txt"));
+            var astPrinter = new AbstractSyntaxTreePrinter(theSession.AstCodeTracker);
+            File.WriteAllText(outputFilepath, astPrinter.PrintTree(programNode));
+            //File.WriteAllText(Path.GetFullPath(Path.Combine(currentDir, $"{theSession.SourceFilename}.g")), theSession.SourceCode);
+            Console.WriteLine($"*** AST written to {outputFilepath}");
         }
     }
 }

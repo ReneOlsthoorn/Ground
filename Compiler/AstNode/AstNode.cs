@@ -6,12 +6,26 @@ namespace GroundCompiler
         public AstNode? Parent;
         private List<AstNode> _Nodes;
         public Dictionary<string, object?> Properties;
+        public Dictionary<long, object> GeneratedCode;
 
         public AstNode()
         {
             Parent = null;
             _Nodes = new List<AstNode>();
             Properties = new Dictionary<string, object?>();
+            GeneratedCode = new Dictionary<long, object>();
+        }
+
+        public bool HasGeneratedCode()
+        {
+            return GeneratedCode.Count > 0;
+        }
+
+        public string? GetGeneratedCodeId(long id)
+        {
+            if (GeneratedCode.ContainsKey(id))
+                return GeneratedCode[id].ToString().TrimStart();
+            return null;
         }
 
         // You can override this Nodes property if you want to add AstNode elements that are outside the _Nodes list, like Expression variables such as Condition, ThenClause, etc...

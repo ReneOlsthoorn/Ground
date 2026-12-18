@@ -2,13 +2,8 @@
 #template sdl3
 
 #include graphics_defines1280x720.g
-#include msvcrt.g
-#include kernel32.g
-#library user32 user32.dll
 #library sdl3 sdl3.dll
 #library sdl3_image sdl3_image.dll
-#library sidelib GroundSideLibrary.dll
-#library mikmod libmikmod-3.dll
 #library glm libcglm-0.dll
 
 
@@ -26,16 +21,10 @@ f32[4] ballDestRect = [0,0,32,32];
 ptr ballSrc = ballSrcRectKogel;  //ballSrcRectVoetbal;
 
 
-ptr processHandle = kernel32.GetCurrentProcess();
-int oldPriorityClass = kernel32.GetPriorityClass(processHandle);
-kernel32.SetPriorityClass(processHandle, KERNEL32_HIGH_PRIORITY_CLASS);
-ptr thread1Handle = kernel32.GetCurrentThread();
-int oldThread1Prio = kernel32.GetThreadPriority(thread1Handle);
-kernel32.SetThreadPriority(thread1Handle, g.kernel32_THREAD_PRIORITY_TIME_CRITICAL);  // Realtime priority gives us the best chance for 60hz screenrefresh.
-
 sdl3.SDL_Init(g.SDL_INIT_VIDEO);
 ptr window = sdl3.SDL_CreateWindow("3D", SCREEN_WIDTH, SCREEN_HEIGHT, 0);
-ptr renderer = sdl3.SDL_CreateRenderer(window, "direct3d");
+#windows  ptr renderer = sdl3.SDL_CreateRenderer(window, "direct3d");
+#linux    ptr renderer = sdl3.SDL_CreateRenderer(window, null);
 ptr texture = sdl3.SDL_CreateTexture(renderer, g.SDL_PIXELFORMAT_ARGB8888, g.SDL_TEXTUREACCESS_STREAMING, SCREEN_WIDTH, SCREEN_HEIGHT);
 sdl3.SDL_SetTextureScaleMode(texture, g.SDL_SCALEMODE_NEAREST);
 sdl3.SDL_SetRenderVSync(renderer, 1);
@@ -47,9 +36,6 @@ ptr ballTexture = sdl3.SDL_CreateTextureFromSurface(renderer, ballSurface);
 if (ballTexture == null) return;
 sdl3.SDL_SetTextureScaleMode(ballTexture, g.SDL_SCALEMODE_NEAREST);
 sdl3.SDL_DestroySurface(ballSurface);
-
-#define SCREENFONT256FILEPATH "image/charset_protracker_16x16.png"
-#include screen.g
 
 
 // Following 2 functions are also in utils.g
@@ -207,107 +193,6 @@ function RenderCube() {
 }
 
 
-sdl3.SDL_LockTexture(texture, null, &pixels, &screenpitch);
-g.[pixels_p] = pixels;
-GC_ClearScreenPixels(0xff808080);
-sdl3.SDL_UnlockTexture(texture);
-sdl3.SDL_RenderTexture(renderer, texture, null, null);
-
-string soundFile = "sound/mod/chinese dream.mod";
-#include soundtracker_mikmod.g
-SoundtrackerInit(soundFile, 127);
-
-#include protracker.g
-ProtrackerMod ptMod;
-ptMod.Load(soundFile);
-ptMod.StartPlay();
-
-string[] NoteMapping = [ "C-", "C#", "D-", "D#", "E-", "F-", "F#", "G-", "G#", "A-", "A#", "B-" ];
-function GetNoteInfo(int note, int sample, int effect) : string {
-	if (note == 0 and sample == 0 and effect == 0) {
-		return "        "; // "--- 0000";
-	}
-	string result;
-	if (note != 0) {
-		note = note - 1;
-		int octaaf = note / 12;
-		int noteWithin = note % 12;
-		result = NoteMapping[noteWithin] + (octaaf+1) + " ";
-	} else {
-		result = "--- ";
-	}
-	if (sample != 0 or effect != 0) {
-		result = result + gc.hex$(sample,1) + gc.hex$(effect,3);
-	} else
-		result = "0000";
-	return result;
-}
-
-
-function PrintMusicInfo() {
-	gc.fill(g.[screentext_p], SCREEN_TEXTSIZE, ' ');
-	/*
-	g.[screen_cursor] = SCREEN_TEXTCOLUMNS;
-
-	g.[screen_cursor] = g.[screen_cursor] + 21;
-	print("Title:" + ProtrackerMod_Title + "  NumSongPos:" + ptMod.numSongPos + "\n");
-	//print("  Pat.Table:");  for (i in 0 ..< ptMod.numSongPos) print(" " + *(ptMod.patternTable+i));
-
-	g.[screen_cursor] = g.[screen_cursor] + 21;
-	print("Active pattern:" + ptMod.ActivePatternNr() + "  songPos:" + ptMod.songPos +  "  speed:" + ptMod.speed + "\n");
-
-	g.[screen_cursor] = g.[screen_cursor] + 21;
-	print("Active rownr:" + ptMod.activeRowNr + "\n");
-
-	g.[screen_cursor] = g.[screen_cursor] + 21;
-	print("Mikmod patpos:" + *mikmodModule.patpos + "  sngpos:" + *mikmodModule.sngpos);
-	*/
-	g.[screen_cursor] = SCREEN_TEXTCOLUMNS*6;
-	int currentPatternNr = ptMod.ActivePatternNr();
-
-	g.[screen_cursor] = 0;
-	for (i in 0..44) {
-		int thisRow = ptMod.activeRowNr - 22 + i;
-		if (thisRow < 0 or thisRow > 63) {
-			g.[screen_cursor] = g.[screen_cursor] + SCREEN_TEXTCOLUMNS;
-			continue;
-		}
-		u32* aRow = ptMod.patternData + (currentPatternNr * 256 * PROTRACKER_NUMCHANNELS) + (thisRow * 4 * PROTRACKER_NUMCHANNELS);
-		// u32 channelValue = gc.bswap32(*(aRow+4));  // gc.hex$(channelValue, 8)
-
-		for (v in 0..3) {
-			int note = ptMod.GetNote(*(aRow+(v*4)));
-			int sample = ptMod.GetSample(*(aRow+(v*4)));
-			int effect = ptMod.GetEffect(*(aRow+(v*4)));
-			string noteResult = GetNoteInfo(note, sample, effect);
-
-			if (v == 0)
-				g.[screen_cursor] = g.[screen_cursor] + 1;
-			if (v == 1)
-				g.[screen_cursor] = g.[screen_cursor] + 3;
-			if (v == 2)
-				g.[screen_cursor] = g.[screen_cursor] + 40;
-			if (v == 3)
-				g.[screen_cursor] = g.[screen_cursor] + 3;
-			print(noteResult);
-		}
-		print("\n");
-	}
-}
-
-//u32* screenColorPalette = g.ScreenColorPalette;
-//screenColorPalette[11] = 0xff888888;
-
-int loopStartTicks = 0;
-int debugBestTicks = 0xffff;
-gc.fill(g.[screentext_p], SCREEN_TEXTSIZE, ' ');
-gc.fill(g.[screencolor_p], SCREEN_TEXTSIZE, 0xbf);
-gc.rectfill(g.[screencolor_p], 21, 45, SCREEN_TEXTCOLUMNS, 0x6e);
-gc.rectfill(g.[screencolor_p]+59, 21, 45, SCREEN_TEXTCOLUMNS, 0x6e);
-
-gc.fill(g.[screencolor_p]+SCREEN_TEXTCOLUMNS*22, 21, 0xe6);
-gc.fill(g.[screencolor_p]+SCREEN_TEXTCOLUMNS*22+59, 21, 0xe6);
-
 while (StatusRunning)
 {
 	while (sdl3.SDL_PollEvent(&event[SDL3_EVENT_TYPE_OFFSET])) {
@@ -326,25 +211,13 @@ while (StatusRunning)
 	if (keyState[g.SDL_SCANCODE_RIGHT]) { }
 	if (keyState[g.SDL_SCANCODE_DOWN]) { }
 
-	loopStartTicks = sdl3.SDL_GetTicks();
-
-	SoundtrackerUpdate();
-	ptMod.Activate();
-
 	sdl3.SDL_LockTexture(texture, null, &pixels, &screenpitch);
 	g.[pixels_p] = pixels;
-	g.[pixels_screen_p] = pixels;
-	PrintMusicInfo();
-	ScreenDrawTextLines();
-
+	GC_ClearScreenPixels(0xff000000);
 	sdl3.SDL_UnlockTexture(texture);
 	sdl3.SDL_RenderTexture(renderer, texture, null, null);
 
 	RenderCube();
-
-	int currentTicks = sdl3.SDL_GetTicks() - loopStartTicks;
-	if (currentTicks < debugBestTicks && currentTicks != 0)
-		debugBestTicks = currentTicks;
 
 	sdl3.SDL_RenderPresent(renderer);
 	frameCount++;
@@ -356,12 +229,4 @@ sdl3.SDL_DestroyTexture(texture);
 sdl3.SDL_DestroyRenderer(renderer);
 sdl3.SDL_DestroyWindow(window);
 sdl3.SDL_Quit();
-FreeScreenBuffers();
-ptMod.Free();
-SoundtrackerFree();
 
-kernel32.SetThreadPriority(thread1Handle, oldThread1Prio);  // Priority of the thread back to the old value.
-kernel32.SetPriorityClass(processHandle, oldPriorityClass);
-
-//string showStr = "Best innerloop time: " + debugBestTicks + "ms";
-//user32.MessageBox(null, showStr, "Message", g.MB_OK);
