@@ -23,7 +23,7 @@ namespace GroundCompiler
                     }
             }
 
-            // Welke variabelen worden gedefinieerd en zijn Literal?
+            // Which variables are defined and are Literal?
             var literalVarsList = rootNode.AllNodes()
                 .OfType<VarStatement>()
                 .Where(e => e.InitializerNode is Literal).ToList();

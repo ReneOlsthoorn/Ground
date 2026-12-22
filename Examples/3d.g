@@ -2,9 +2,14 @@
 #template sdl3
 
 #include graphics_defines1280x720.g
-#library sdl3 sdl3.dll
-#library sdl3_image sdl3_image.dll
-#library glm libcglm-0.dll
+#library sdl3 sdl3.dll SDL3
+#library sdl3_image sdl3_image.dll SDL3_image
+#library glm libcglm-0.dll cglm
+
+#linux   #include clib.g
+#linux   #dllalias cruntime clib
+#windows #include msvcrt.g
+#windows #dllalias cruntime msvcrt
 
 
 u32[SCREEN_WIDTH, SCREEN_HEIGHT] pixels = null;
@@ -29,6 +34,8 @@ ptr texture = sdl3.SDL_CreateTexture(renderer, g.SDL_PIXELFORMAT_ARGB8888, g.SDL
 sdl3.SDL_SetTextureScaleMode(texture, g.SDL_SCALEMODE_NEAREST);
 sdl3.SDL_SetRenderVSync(renderer, 1);
 
+#define SCREENFONT256FILEPATH "image/charset_protracker_16x16.png"
+#include screen.g
 
 ptr ballSurface = sdl3_image.IMG_Load("image/3balls_32.png");
 if (ballSurface == null) return;
@@ -122,15 +129,14 @@ glm.glmc_mat4_mulN(matrixArray, 3, mvp);
 asm procedures {
 ndcCube_Compare:
 ; rcx = ptr to element 1 (element is vec3) , rdx = pointer to element 2
-  xor	eax, eax
-  mov	eax, dword [rcx+8]	; retrieve the f32 Z in vec3
-  sub	rsp, 8
-  mov	[rsp], eax
-  movss	xmm0, dword [rsp]
-  mov	eax, dword [rdx+8]
-  mov	[rsp], eax
-  movss	xmm1, dword [rsp]
-  add	rsp, 8
+  mov   r8, gc_linux
+  test  r8, r8
+  jz    .argsReady
+  mov   rcx, rdi
+  mov   rdx, rsi
+.argsReady:
+  movss xmm0, dword [rcx+8]
+  movss xmm1, dword [rdx+8]
   ucomiss xmm0, xmm1		; compare the two z f32's.
   jb    .exitLess
   ja    .exitGreater
@@ -192,6 +198,12 @@ function RenderCube() {
 	}
 }
 
+gc.fill(g.[screentext_p], SCREEN_TEXTSIZE, ' ');
+gc.fill(g.[screencolor_p], SCREEN_TEXTSIZE, 0xbf);
+//gc.rectfill(g.[screencolor_p], 21, 45, SCREEN_TEXTCOLUMNS, 0x6e);
+//gc.rectfill(g.[screencolor_p]+59, 21, 45, SCREEN_TEXTCOLUMNS, 0x6e);
+//gc.fill(g.[screencolor_p]+SCREEN_TEXTCOLUMNS*22, 21, 0xe6);
+//gc.fill(g.[screencolor_p]+SCREEN_TEXTCOLUMNS*22+59, 21, 0xe6);
 
 while (StatusRunning)
 {
@@ -213,7 +225,16 @@ while (StatusRunning)
 
 	sdl3.SDL_LockTexture(texture, null, &pixels, &screenpitch);
 	g.[pixels_p] = pixels;
-	GC_ClearScreenPixels(0xff000000);
+	g.[pixels_screen_p] = pixels;
+
+	g.[screen_cursor] = SCREEN_TEXTCOLUMNS;
+	println("The 3d object is calculated using cglm.");
+	println("It's hard to build it on linux.");
+	println("");
+	println("It is necessary to link ");
+
+	ScreenDrawTextLines();
+	//GC_ClearScreenPixels(0xff000000);
 	sdl3.SDL_UnlockTexture(texture);
 	sdl3.SDL_RenderTexture(renderer, texture, null, null);
 
@@ -229,4 +250,5 @@ sdl3.SDL_DestroyTexture(texture);
 sdl3.SDL_DestroyRenderer(renderer);
 sdl3.SDL_DestroyWindow(window);
 sdl3.SDL_Quit();
+FreeScreenBuffers();
 

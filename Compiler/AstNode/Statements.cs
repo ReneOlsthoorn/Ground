@@ -687,6 +687,7 @@ namespace GroundCompiler.Statements
             // However, a struct like BitmapFileHeader is an old format that uses no alignment.
             // When the "alignment" property is "packed", it will use no alignment. 
             int result = 0;
+            int maxAlignment = 1;
 
             foreach (var inst in this.InstanceVariableNodes)
             {
@@ -694,12 +695,95 @@ namespace GroundCompiler.Statements
                 int sizeAddedForAlignment = this.Align(sizeOfVariable, result);
                 result += sizeAddedForAlignment;
                 result += sizeOfVariable;
+
+                // The alignment of a field is its size, capped at 8 (the same rule Align() uses).
+                int alignmentOfVariable = (sizeOfVariable > 8) ? 8 : sizeOfVariable;
+                if (alignmentOfVariable > maxAlignment)
+                    maxAlignment = alignmentOfVariable;
             }
+
+            // Like C, the size of a struct is padded up to a multiple of its alignment (trailing padding).
+            // Without this, a struct like { f64; i32; } would be 12 bytes here, while C says 16.
+            // Packed structs have alignment 1 and need no trailing padding.
+            if (!this.IsPacked() && maxAlignment > 1)
+                result = (result + maxAlignment - 1) / maxAlignment * maxAlignment;
 
             //if (this.IsLog2())   // code generatie van niet log2 size classes gaat niet goed. Ik weiger een imul te gaan doen. De oplossing is de grootte log2 te maken.
             //result = Convert.ToInt32(System.Numerics.BitOperations.RoundUpToPowerOf2(Convert.ToUInt32(result)));
 
             return result;
+        }
+
+        // The System V AMD64 ABI classifies a struct by its eightbytes (groups of 8 bytes).
+        public enum LinuxStructClass
+        {
+            INTEGER,    // all eightbytes are INTEGER: passed/returned in integer registers
+            SSE,        // all eightbytes are SSE: passed/returned in SSE (xmm) registers
+            MEMORY      // mixed eightbytes or size > 16: passed on the stack / returned via hidden pointer
+        }
+
+        // Returns the offset and size of every instance variable, using the same layout rules as SizeInBytes().
+        public List<(int Offset, int Size, Datatype Type)> GetInstanceVariableOffsets()
+        {
+            var result = new List<(int, int, Datatype)>();
+            int current = 0;
+            foreach (var inst in this.InstanceVariableNodes)
+            {
+                int sizeOfVariable = (int)inst.ResultType.TotalSize();
+                current += Align(sizeOfVariable, current);
+                result.Add((current, sizeOfVariable, inst.ResultType));
+                current += sizeOfVariable;
+            }
+            return result;
+        }
+
+        // Determines the System V AMD64 ABI class of this struct, according the eightbyte classification rules:
+        // an eightbyte that contains any integer/pointer/bool field is INTEGER (integer wins within one eightbyte),
+        // an eightbyte with only float fields is SSE, an eightbyte with only padding is treated as INTEGER.
+        // A struct is INTEGER when all eightbytes are INTEGER, SSE when all are SSE, and MEMORY otherwise (mixed).
+        public LinuxStructClass GetLinuxStructClass()
+        {
+            int nrBytes = SizeInBytes();
+            if (nrBytes > 16)
+                return LinuxStructClass.MEMORY;
+            if (nrBytes == 0)
+                return LinuxStructClass.INTEGER;   // degenerate empty struct
+
+            int nrEightBytes = (nrBytes + 7) / 8;
+            bool[] eightByteHasInteger = new bool[nrEightBytes];
+            bool[] eightByteHasFloat = new bool[nrEightBytes];
+
+            foreach (var (offset, size, type) in GetInstanceVariableOffsets())
+            {
+                bool isFloat = type.Contains(Datatype.TypeEnum.FloatingPoint);
+                int firstEightByte = offset / 8;
+                int lastEightByte = (offset + size - 1) / 8;
+                for (int e = firstEightByte; e <= lastEightByte && e < nrEightBytes; e++)
+                {
+                    if (isFloat)
+                        eightByteHasFloat[e] = true;
+                    else
+                        eightByteHasInteger[e] = true;
+                }
+            }
+
+            bool allSSE = true;
+            bool allInteger = true;
+            for (int e = 0; e < nrEightBytes; e++)
+            {
+                // An eightbyte is SSE only when it has float fields and no integer fields.
+                bool eightByteIsSSE = eightByteHasFloat[e] && !eightByteHasInteger[e];
+                if (!eightByteIsSSE)
+                    allSSE = false;
+                if (eightByteIsSSE)
+                    allInteger = false;
+            }
+
+            if (allSSE)
+                return LinuxStructClass.SSE;
+            if (allInteger)
+                return LinuxStructClass.INTEGER;
+            return LinuxStructClass.MEMORY;
         }
 
         public int SizeInBytesLog2()
@@ -716,7 +800,9 @@ namespace GroundCompiler.Statements
         public bool CanBeCompressedToRegister_linux64()
         {
             // the system v amd64 abi will compress a serie of elements if it fits in two 64 bit registers.
-            return this.IsStruct() && (this.SizeInBytes() <= 16);
+            // A struct with mixed integer/float eightbytes (MEMORY class) can not be compressed:
+            // it is returned via the hidden pointer, just like structs larger than 16 bytes.
+            return (this.SizeInBytes() <= 16) && (this.GetLinuxStructClass() != LinuxStructClass.MEMORY);
         }
 
         public bool IsF32F32()
@@ -736,14 +822,13 @@ namespace GroundCompiler.Statements
 
         public string LinuxResultLayout()
         {
-            //hier kun je vreemde layout's detecteren, zoals een boolean en float32, die geheel in rax teruggegeven wordt.
-            //later kun je dan een specifiek scenario uitprogrammeren voor die layout.
+            // This method is only called for results of 16 bytes or less that are not MEMORY class
+            // (see CanBeCompressedToRegister_linux64). Such a struct is either SSE class (all fields
+            // floating point, returned in xmm0/xmm1) or INTEGER class (returned in rax/rdx). Note that
+            // a struct like { f32; i32; } is INTEGER class: within one eightbyte the integer wins.
             if (IsFloatingPointStruct())
                 return "float";
-            else if (IsIntegerStruct())
-                return "integer";
-            
-            Compiler.Error("Layout not implemented yet.");
+
             return "integer";
         }
 

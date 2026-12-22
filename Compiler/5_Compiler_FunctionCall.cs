@@ -293,7 +293,14 @@ namespace GroundCompiler
         {
             dllFunctionSymbol = theFunction as DllFunctionSymbol;
             if (dllFunctionSymbol != null)
+            {
+                // A mismatch between the number of arguments and the number of declared parameters
+                // would make the register/stack allocation of the ABI code generation inconsistent
+                // (more pops than pushes, parameters read from the wrong places, ...).
+                if (dllFunctionSymbol.FunctionStmt.Parameters.Count != expr.ArgumentNodes.Count)
+                    Compiler.Error($"dll function {dllFunctionSymbol.FunctionStmt.Name.Lexeme} is declared with {dllFunctionSymbol.FunctionStmt.Parameters.Count} parameters, but the call passes {expr.ArgumentNodes.Count} arguments.");
                 return false;
+            }
 
             int nrArguments = expr.ArgumentNodes.Count + 2;  // +2 for lexicalparentframe and "this", which is added the last. Only needed for local calls.
             int nrArgumentsToRelease = nrArguments;
@@ -484,12 +491,10 @@ namespace GroundCompiler
             LinuxAbiParameterManager? lpm = new LinuxAbiParameterManager(compiler.cpu, emitter, dllFunctionSymbol!);
             lpm.Load(expr.ArgumentNodes, theFunction!.FunctionStmt.Parameters);    // The difficult Linux System V AMD64 Abi
 
-            int nrElementsOnStack = lpm.nrRegistersOnStack;
-            if (nrElementsOnStack % 2 == 1)
-            {
-                emitter.Push8BytesForStackAlignment();
-                nrElementsOnStack += 1;
-            }
+            /* Stack parameters are not pushed on the machine stack: they are copied in one
+             * reserved area (see ReserveOnRSP below), where r10 points to. Only parameters
+             * that go in a register are pushed, and they are popped again before the call.
+             * So after the call only the reserved area and the alignment padding must be freed. */
 
             bool stackAlignmentNeeded = false;
             if (!emitter.IsAlign16(emitter.StackPos))
@@ -530,27 +535,57 @@ namespace GroundCompiler
 
                 if (fPar.Properties.ContainsKey(FunctionParameterPropKey.LinuxLargeParameterOnStack))
                 {
-                    // we hebben r10 gevuld met het begin van de stack.
-                    // copy the parameter to the stack.
+                    // r10 holds the start of the reserved stack area (see ReserveOnRSP).
+                    // Copy the parameter to the stack area. The value is in the memory rax points to.
                     int startOffset = (int)fPar.Properties[FunctionParameterPropKey.LinuxParameterStackOffset]!;
-                    int nrIterates = (int)fPar.Properties[FunctionParameterPropKey.LinuxParameterNrBytes]! / 8;
-                    compiler.cpu.ReserveRegister("r11");
-                    for (int j = 0; j < nrIterates; j++)
+                    int nrBytes = (int)fPar.Properties[FunctionParameterPropKey.LinuxParameterNrBytes]!;
+                    string tmpReg = compiler.cpu.GetTmpRegister();
+                    int offsetInParam = 0;
+
+                    int nrFullQwords = nrBytes / 8;
+                    for (int j = 0; j < nrFullQwords; j++)
                     {
-                        emitter.CodeIR("mov", "r11", $"[rax+0x{(j * 8).ToString("x")}]");
-                        emitter.CodeIR("mov", $"[r10+0x{(startOffset + j * 8).ToString("x")}]", "r11");
+                        emitter.CodeIR("mov", tmpReg, $"[rax+0x{(j * 8).ToString("x")}]");
+                        emitter.CodeIR("mov", $"[r10+0x{(startOffset + j * 8).ToString("x")}]", tmpReg);
+                        offsetInParam += 8;
                     }
-                    compiler.cpu.FreeRegister("r11");
+
+                    // The size of the struct is not necessarily a multiple of 8 (e.g. 20 bytes):
+                    // copy the remaining bytes as well, otherwise the tail of the struct stays garbage.
+                    int remaining = nrBytes - offsetInParam;
+                    if (remaining >= 4)
+                    {
+                        emitter.CodeIR("mov", $"{tmpReg}d", $"[rax+0x{offsetInParam.ToString("x")}]");
+                        emitter.CodeIR("mov", $"[r10+0x{(startOffset + offsetInParam).ToString("x")}]", $"{tmpReg}d");
+                        offsetInParam += 4;
+                        remaining -= 4;
+                    }
+                    if (remaining >= 2)
+                    {
+                        emitter.CodeIR("mov", $"{tmpReg}w", $"[rax+0x{offsetInParam.ToString("x")}]");
+                        emitter.CodeIR("mov", $"[r10+0x{(startOffset + offsetInParam).ToString("x")}]", $"{tmpReg}w");
+                        offsetInParam += 2;
+                        remaining -= 2;
+                    }
+                    if (remaining >= 1)
+                    {
+                        emitter.CodeIR("mov", $"{tmpReg}b", $"[rax+0x{offsetInParam.ToString("x")}]");
+                        emitter.CodeIR("mov", $"[r10+0x{(startOffset + offsetInParam).ToString("x")}]", $"{tmpReg}b");
+                    }
+
+                    compiler.cpu.FreeRegister(tmpReg);
                     continue;
                 }
 
                 if (fPar.Properties.ContainsKey(FunctionParameterPropKey.LinuxNormalParameterOnStack))
                 {
+                    // A scalar parameter that didn't fit in a register. The value is in rax (integer)
+                    // or in xmm0 (float); it is NOT in the memory rax points to.
                     int startOffset = (int)fPar.Properties[FunctionParameterPropKey.LinuxParameterStackOffset]!;
-                    compiler.cpu.ReserveRegister("r11");
-                    emitter.CodeIR("mov", "r11", "[rax]");
-                    emitter.CodeIR("mov", $"[r10+0x{startOffset.ToString("x")}]", "r11");
-                    compiler.cpu.FreeRegister("r11");
+                    if (fPar.TheType.Contains(Datatype.TypeEnum.FloatingPoint))
+                        emitter.CodeIR("movq", $"qword [r10+0x{startOffset.ToString("x")}]", "xmm0");
+                    else
+                        emitter.CodeIR("mov", $"qword [r10+0x{startOffset.ToString("x")}]", "rax");
                     continue;
                 }
 
@@ -576,21 +611,16 @@ namespace GroundCompiler
             if (stackAlignmentNeeded)
                 emitter.Pop8BytesForStackAlignment();
 
-            // If we stack parameters, we need to free them.
-            if (nrElementsOnStack > 0)
-            {
-                int extraToRelease = ((nrElementsOnStack * 8) + 15) & ~15;
-                emitter.CodeIR("add", "rsp", $"{extraToRelease}");
-                emitter.StackPop(extraToRelease);
-            }
-
+            // Free the reserved stack area that held the stack parameters. The register
+            // parameters were already popped before the call, so there is nothing else to free.
             if (lpm.totalStackByteSize > 0)
                 emitter.FreeOnRSP(lpm.totalStackByteSize, reserveTmpRegister);
 
             int resultRAXsize = dllFunctionSymbol.FunctionStmt.Result_RAX_Register_Size();
             ZeroOut_Normal_RAX_result(resultRAXsize);
 
-            // Check for compressed result
+            // Check for compressed result. MEMORY class results (and results > 16 bytes) are
+            // returned via the hidden pointer in rax, so they need no compressed-result handling.
             if (dllFunctionSymbol.FunctionStmt.ResultDatatype?.isClass() ?? false)
             {
                 var classStatement = dllFunctionSymbol.FunctionStmt.ResultDatatype.Properties["classStatement"] as ClassStatement;
@@ -600,7 +630,6 @@ namespace GroundCompiler
                     this.expr.Properties["StructResultLinuxSize"] = classStatement.SizeInBytes();
                 }
             }
-            //lpm.RetrieveLargerResult();
             return true;
         }
 
@@ -691,12 +720,28 @@ namespace GroundCompiler
 
         public void PushLinuxOneRegisterParameter(Expression? arg, int sizeInBytes)
         {
-            if (arg != null && !arg.ExprType.Contains(Datatype.TypeEnum.CustomClass))
+            /* The parameter is a struct of 8 bytes or less that goes in one register.
+             * This method must always push exactly one 8-byte value, because the caller
+             * pops one value per allocated register. */
+            if (arg == null)
                 return;
 
             if (arg is Variable or PropertyExpression)
-                emitter.Unindirect(sizeInBytes);   // mov rax, [rax]
-            else if (arg is ArrayAccess or FunctionCall) { }
+                emitter.Unindirect(sizeInBytes);   // mov rax, [rax]: rax holds a pointer to the data
+            else if (arg is ArrayAccess)
+            {
+                // rax already holds the element value (elements are 8 bytes or less).
+            }
+            else if (arg is FunctionCall)
+            {
+                // A function call result is in rax (INTEGER class) or in xmm0 (SSE class of 8 bytes or less).
+                var classStatement = arg.ExprType.Properties["classStatement"] as ClassStatement;
+                if (classStatement != null && sizeInBytes <= 8 &&
+                    classStatement.GetLinuxStructClass() == ClassStatement.LinuxStructClass.SSE)
+                    emitter.CodeIR("movq", "rax", "xmm0");
+            }
+            else if (Datatype.IsPointerType(arg.ExprType))
+                emitter.Unindirect(sizeInBytes);   // a pointer argument that points to the struct data
             else
                 Compiler.Error("not an arg? in PushLinuxOneRegisterParameter");
 
@@ -706,10 +751,14 @@ namespace GroundCompiler
 
         public void PushLinuxTwoRegisterParameter(Expression? arg, int sizeInBytes)
         {
-            if (arg != null && !arg.ExprType.Contains(Datatype.TypeEnum.CustomClass))
+            /* The parameter is a struct of 9-16 bytes that goes in two registers of the same class.
+             * This method must always push exactly two 8-byte values (highest eightbyte first,
+             * so the first eightbyte ends up on top of the stack). */
+            if (arg == null)
                 return;
 
-            if (arg is Variable or PropertyExpression) {
+            if (arg is Variable or PropertyExpression)
+            {
                 compiler.cpu.ReserveRegister("r11");
                 emitter.CodeIR("mov", "r11", "rax");
                 emitter.Unindirect(sizeInBytes - 8, "[rax+8]");
@@ -719,10 +768,20 @@ namespace GroundCompiler
                 emitter.Push();
                 compiler.cpu.FreeRegister("r11");
             }
-            else if (arg is ArrayAccess or FunctionCall)
-                Compiler.Error("Arrays always contain 1,2,4 or 8 bytes of value. 16-byte values are not allowed.");
+            else if (Datatype.IsPointerType(arg.ExprType))
+            {
+                // A pointer argument that points to the struct data: rax holds the pointer.
+                compiler.cpu.ReserveRegister("r11");
+                emitter.CodeIR("mov", "r11", "rax");
+                emitter.Unindirect(sizeInBytes - 8, "[rax+8]");
+                emitter.Push();
+                emitter.CodeIR("mov", "rax", "r11");
+                emitter.Unindirect(8);
+                emitter.Push();
+                compiler.cpu.FreeRegister("r11");
+            }
             else
-                Compiler.Error("not an arg? in PushLinuxOneRegisterParameter");
+                Compiler.Error("not an arg? in PushLinuxTwoRegisterParameter");
         }
     }
 }

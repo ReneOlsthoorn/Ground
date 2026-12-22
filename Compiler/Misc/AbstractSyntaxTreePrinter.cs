@@ -21,12 +21,25 @@ namespace GroundCompiler
         // Statement, Expression and AstNode indented, one per line, with a short description.
         public string PrintTree(ProgramNode node)
         {
-            long idNr = 1;
+            long idNr = -1;
+            NextId(ref idNr);
             var builder = new StringBuilder();
             AppendProgramNodeTree(node, builder, 0, ref idNr);
             if (idNr <= theAstCodeTracker?.largestId)
                 Compiler.Error($"Got stuck at {idNr} of {theAstCodeTracker?.largestId} elements.");
             return builder.ToString();
+        }
+
+        private void NextId(ref long idNr)
+        {
+            idNr++;
+            if (!theAstCodeTracker?.GeneratedCode.ContainsKey(idNr) ?? false)
+                return;
+
+            LinearIR? genCodeline = (theAstCodeTracker?.GeneratedCode[idNr]?.GeneratedCode[idNr] ?? null) as LinearIR;
+            if (genCodeline != null)
+                if (genCodeline.IsEmpty())
+                    NextId(ref idNr);
         }
 
         private bool GatherGeneratedCode(ref long idNr, AstNode node, string theIndent, StringBuilder builder)
@@ -39,7 +52,7 @@ namespace GroundCompiler
                 if (genCodeToPrint != null)
                 {
                     builder.Append($"{theIndent}{idNr.ToString("00000")}: " + genCodeToPrint);
-                    idNr++;
+                    NextId(ref idNr);
                     result = true;
                 }
                 else
@@ -128,7 +141,7 @@ namespace GroundCompiler
             while (allKeys.Count > 0 && (allKeys.Max() > idNr) && (!allKeys.Contains(idNr)))
             {
                 builder.Append($"{idNr.ToString("00000")}: " + theAstCodeTracker?.GeneratedCode[idNr].GeneratedCode[idNr] ?? "");
-                idNr++;
+                NextId(ref idNr);
             }
             while (allKeys.Contains(idNr))
             {
@@ -140,7 +153,7 @@ namespace GroundCompiler
                 if ((classStmt != null) && !allowClassesAndFunctions)
                     break;
                 builder.Append($"{theIndent}{idNr.ToString("00000")}: " + tmpNode?.GeneratedCode[idNr]);
-                idNr++;
+                NextId(ref idNr);
             }
         }
 
@@ -153,7 +166,7 @@ namespace GroundCompiler
                 case BlockStatement:
                     return "Block";
                 case VarStatement varStmt:
-                    return $"Var  {varStmt.ResultType.Name} {varStmt.Name.Lexeme}";
+                    return $"VarStmt({varStmt.ResultType.Name})  {varStmt.Name.Lexeme}";
                 case IfStatement:
                     return "If";
                 case WhileStatement whileStmt:
@@ -180,11 +193,11 @@ namespace GroundCompiler
                     return $"Function  {funcStmt.Name.Lexeme}({DescribeParameters(funcStmt)}) : {funcStmt.ResultDatatype?.Name ?? "void"}";
 
                 case Literal literal:
-                    return $"Literal  {DescribeLiteralValue(literal)}  ({literal.ExprType.Name})";
+                    return $"Literal({literal.ExprType.Name})  {DescribeLiteralValue(literal)}";
                 case Variable variable:
-                    return $"Variable  {variable.Name.Lexeme}  ({variable.ExprType.Name})";
+                    return $"Id({variable.ExprType.Name})  {variable.Name.Lexeme}";
                 case Binary binary:
-                    return $"Binary  {binary.Operator.Lexeme}  ({binary.ExprType.Name})";
+                    return $"Binary({binary.ExprType.Name})  {binary.Operator.Lexeme}";
                 case Unary unary:
                     return $"Unary  {unary.Operator.Lexeme}{(unary.Postfix ? " (postfix)" : "")}";
                 case Assignment assignment:
@@ -192,7 +205,7 @@ namespace GroundCompiler
                 case Grouping:
                     return "Grouping";
                 case FunctionCall functionCall:
-                    return $"Call  {DescribeFunctionCallName(functionCall)}  ({functionCall.ExprType.Name})";
+                    return $"Call({functionCall.ExprType.Name})  {DescribeFunctionCallName(functionCall)}";
                 case PropertyExpression propertyGet:
                     return $"PropertyGet  {propertyGet.Name.Lexeme}";
                 case PropertySet propertySet:

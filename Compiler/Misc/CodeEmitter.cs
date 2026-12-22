@@ -1,6 +1,7 @@
 ﻿using GroundCompiler.Expressions;
 using GroundCompiler.Statements;
 using System.ComponentModel.Design;
+using System.Diagnostics;
 using System.Globalization;
 
 namespace GroundCompiler
@@ -33,6 +34,20 @@ namespace GroundCompiler
             this.DestinationOperand = destinationOperand;
             this.SourceOperand = sourceOperand;
             return this;
+        }
+
+        public LinearIR MakeEmpty()
+        {
+            this.Instruction = "";
+            this.DestinationOperand = null;
+            this.SourceOperand = null;
+            this.Properties = new Dictionary<string, object?>();
+            return this;
+        }
+
+        public bool IsEmpty()
+        {
+            return (this.Instruction == "" && this.DestinationOperand == null && this.SourceOperand == null);
         }
 
         public string InstructionPadded
@@ -124,7 +139,8 @@ namespace GroundCompiler
         public List<object> generatedCode;
         public int FramePosition;
         private CompilationSession session;
-        public long EmitCounter;
+        public long WriteAstEmitCounter;
+        public bool StopWriteAST;
 
         // When entering a function, the stack is always unaligned, because the returnaddress is on the stack.
         // So StackPos is always -8 when starting a procedure.
@@ -141,7 +157,8 @@ namespace GroundCompiler
             GeneratedCode_Main = new List<string>();
             GeneratedCode_Procedures = new List<string>();
             GeneratedCode_Data = new List<string>();
-            EmitCounter = 0;
+            WriteAstEmitCounter = 0;
+            StopWriteAST = false;
         }
 
         public List<LinearIR>? GetLinearIR_Range(ref List<object> input, int index, int size)
@@ -220,7 +237,7 @@ namespace GroundCompiler
                         {
                             ((LinearIR)input[index + 1]).Change($"jn{condition}", list[4].DestinationOperand);
                             for (int i = 2; i <= 4; i++)
-                                input[index + i] = "";
+                                ((LinearIR)input[index + i]).MakeEmpty();
                         }
                     }
                 }
@@ -255,7 +272,7 @@ namespace GroundCompiler
                             ((LinearIR)input[index]).Change($"cmp", list[0].DestinationOperand, list[0].SourceOperand);
                             ((LinearIR)input[index + 1]).Change($"j{condition}", list[5].DestinationOperand);
                             for (int i = 2; i <= 5; i++)
-                                input[index + i] = "";
+                                ((LinearIR)input[index + i]).MakeEmpty();
                         }
                     }
                 }
@@ -277,8 +294,8 @@ namespace GroundCompiler
                     (getIR(ref input, index + 3)?.Instruction == "pop") && (getIR(ref input, index + 3)?.IsDestinationIntegerRegister() ?? false))
                 {
                     linObj.DestinationOperand = getIR(ref input, index + 3)?.DestinationOperand;
-                    input[index + 1] = "";
-                    input[index + 3] = "";
+                    ((LinearIR)input[index + 1]).MakeEmpty();
+                    ((LinearIR)input[index + 3]).MakeEmpty();
                 }
             }
 
@@ -301,7 +318,7 @@ namespace GroundCompiler
                 if (!el2.IsDestinationIntegerRegister() && !el2.DestinationOperand.StartsWith("qword"))
                     el2.DestinationOperand = $"qword {el2.DestinationOperand}";
 
-                input[index] = "";
+                ((LinearIR)input[index]).MakeEmpty();
                 input[index + 1] = el2;
             }
 
@@ -315,7 +332,7 @@ namespace GroundCompiler
             if (linObj.Comp == "xor;eax;eax" &&
                 ((getIR(ref input, index + 1)?.CompDest == "mov;rax") || (getIR(ref input, index + 1)?.CompDest == "mov;eax")) && (getIR(ref input, index + 1)?.Comp != "mov;eax;eax"))
             {
-                input[index] = "";
+                ((LinearIR)input[index]).MakeEmpty();
             }
 
             /*
@@ -328,8 +345,8 @@ namespace GroundCompiler
             if (linObj.Instruction == "push" &&
                 (getIR(ref input, index + 1)?.Instruction == "pop"))
             {
-                input[index] = "";
                 ((LinearIR)input[index + 1]).Change($"mov", getIR(ref input, index + 1)?.DestinationOperand, linObj.DestinationOperand);
+                ((LinearIR)input[index]).MakeEmpty();
             }
 
             /*
@@ -347,7 +364,7 @@ namespace GroundCompiler
             {
                 LinearIR el2 = getIR(ref input, index + 1)!;
                 el2.DestinationOperand = $"{linObj.SourceOperand}";
-                input[index] = "";
+                ((LinearIR)input[index]).MakeEmpty();
                 input[index + 1] = el2;
             }
         }
@@ -364,10 +381,11 @@ namespace GroundCompiler
             }
         }
 
-        public List<string> ConvertToStrings(List<object> mixedGenerated)
+        public List<string> ConvertToStrings(List<object> mixedGenerated, bool optimization = true)
         {
             int listSize = mixedGenerated.Count;
-            PeepholeOptimizationPass(ref mixedGenerated, listSize);
+            if (optimization)
+                PeepholeOptimizationPass(ref mixedGenerated, listSize);
 
             List<string> result = new List<string>();
             for (int i = 0; i < listSize; i++)
@@ -380,7 +398,8 @@ namespace GroundCompiler
                     continue;
                 }
                 LinearIR linObj = (LinearIR)obj;
-                result.Add(linObj.ToString());
+                if (!linObj.IsEmpty())
+                    result.Add(linObj.ToString());
             }
             return result;
         }
@@ -397,7 +416,7 @@ namespace GroundCompiler
         }
         public void CloseGeneratedCode_Data()
         {
-            GeneratedCode_Data.AddRange(ConvertToStrings(generatedCode));
+            GeneratedCode_Data.AddRange(ConvertToStrings(generatedCode, optimization: false));
             generatedCode = new List<object>();
         }
         public List<string> CloseGeneratedCode()
@@ -409,9 +428,16 @@ namespace GroundCompiler
 
         public void AddGeneratedCode(object theCode)
         {
+            /*
+            if (theCode is LinearIR li)
+                if (li.CompDest == "mov;rdi")
+                {
+                    int wer = 1;
+                }
+            */
             generatedCode.Add(theCode);
-            if (session.AstCodeTracker != null)
-                session.AstCodeTracker.AddGeneratedCode(EmitCounter++, theCode);
+            if (!StopWriteAST && session.AstCodeTracker != null)
+                session.AstCodeTracker.AddGeneratedCode(WriteAstEmitCounter++, theCode);
         }
 
         public void Writeline(string text) { AddGeneratedCode(text + "\r\n"); }

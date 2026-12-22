@@ -36,28 +36,67 @@ ScreenColorPalette:
 }
 
 
-byte[] font32_p_original = msvcrt.calloc(1, 256 * 32);
-byte[] font256_p_original = msvcrt.calloc(1, 256 * 256);
+byte* font32_p_original = cruntime.calloc(1, 256 * 32);
+byte* font256_p_original = cruntime.calloc(1, 256 * 256);
 g.[font32_p] = font32_p_original;
 g.[font256_p] = font256_p_original;
-g.[screentext_p] = msvcrt.calloc(1, SCREEN_TEXTSIZE);
-g.[screentext_old_p] = msvcrt.calloc(1, SCREEN_TEXTSIZE);
-g.[screencolor_p] = msvcrt.calloc(1, SCREEN_TEXTSIZE);
+g.[screentext_p] = cruntime.calloc(1, SCREEN_TEXTSIZE);
+g.[screentext_old_p] = cruntime.calloc(1, SCREEN_TEXTSIZE);
+g.[screencolor_p] = cruntime.calloc(1, SCREEN_TEXTSIZE);
 
 //When using this include, you must define SCREENFONT256FILEPATH like this:
 //#define SCREENFONT256FILEPATH "image/charset16x16.png"
+
+ptr fontSurface = sdl3_image.IMG_Load(SCREENFONT256FILEPATH);
+if (fontSurface == null) { sdl3.SDL_ShowSimpleMessageBox(g.SDL_MESSAGEBOX_ERROR, "Error", "The file cannot be found!", null); return; }
+
+ptr convertedSurface = sdl3.SDL_ConvertSurface(fontSurface, g.SDL_PIXELFORMAT_ARGB8888);
+SDL_Surface* psurface = convertedSurface;
+u32* surfacePixels = *psurface.pixels;
+
+function ConvertFonts(u32* source, byte* fontchar256, u16* fontchar32) {
+	// fontchar256: We convert to a 256x256 byte characterset, which contains 256 bytes for each character. The character is 16x16 bytes. Byte value 0 = background, value 255 = foreground.
+	// fontchar32:  We convert to a 2*16 byte characterset, which contains 32 bytes for each character. The character is 2x16 bytes. The first 2 bytes contain the 16 bits of the first row.
+	for (int c = 0; c < 256; c++) {
+		int sourceRow = c / 16;
+		int sourceCol = c % 16;
+		for (int x = 0; x < 16; x++) {
+			for (int y = 0; y < 16; y++) {
+				int theIndex = (sourceRow * 16 * 16 * 16) + (sourceCol * 16) + (y * 16 * 16) + x;
+				u32 pixel = source[theIndex];
+				int pixelIsSet = 0;
+				if ((pixel & 0x00ffffff) > 0)
+					pixelIsSet = 1;
+				else
+					pixelIsSet = 0;
+				if (pixelIsSet == 1)
+					fontchar256[(c * 16 * 16) + (y * 16) + x] = 0xff;
+				else
+					fontchar256[(c * 16 * 16) + (y * 16) + x] = 0;
+
+				fontchar32[(c * 16) + y] = fontchar32[(c * 16) + y] | (pixelIsSet << (15 - x));
+			}
+		}
+	}
+}
+ConvertFonts(surfacePixels, g.[font256_p], g.[font32_p]);
+
+sdl3.SDL_DestroySurface(fontSurface);
+sdl3.SDL_DestroySurface(convertedSurface);
+
+/*
 byte[] font256OnDisk = sidelib.LoadImage(SCREENFONT256FILEPATH);
 if (font256OnDisk == null) { user32.MessageBox(null, "The font charset16x16.png cannot be found!", "Message", g.MB_OK); return; }
 sidelib.ConvertFonts(font256OnDisk, g.[font256_p], g.[font32_p]);
 sidelib.FreeImage(font256OnDisk);
-
+*/
 
 function FreeScreenBuffers() {
-	msvcrt.free(g.[font256_p]);
-	msvcrt.free(g.[font32_p]);
-	msvcrt.free(g.[screentext_p]);
-	msvcrt.free(g.[screentext_old_p]);
-	msvcrt.free(g.[screencolor_p]);
+	cruntime.free(g.[font256_p]);
+	cruntime.free(g.[font32_p]);
+	cruntime.free(g.[screentext_p]);
+	cruntime.free(g.[screentext_old_p]);
+	cruntime.free(g.[screencolor_p]);
 }
 
 

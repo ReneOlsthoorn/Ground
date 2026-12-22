@@ -120,7 +120,7 @@ namespace GroundCompiler
 
             if (theSession.WriteAST)
             {
-                Console.WriteLine($"*** {theSession.Compiler.emitter.EmitCounter} lines generated");
+                Console.WriteLine($"*** {theSession.Compiler.emitter.WriteAstEmitCounter} lines generated");
                 WriteAST(theSession.AST);
             }
 

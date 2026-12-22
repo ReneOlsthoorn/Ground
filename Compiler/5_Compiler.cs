@@ -91,6 +91,8 @@ namespace GroundCompiler
                 emitter.FramePosition = oldFramePos;
                 emitter.CloseGeneratedCode_Procedures();
 
+                emitter.StopWriteAST = true;
+
                 emitter.EmitLiteralFloat64(prog.Scope.GetLiteralFloatSymbols());
                 emitter.EmitLiteralFloat32(prog.Scope.GetLiteralFloat32Symbols());
                 emitter.EmitStrings(prog.Scope.GetStringSymbols());

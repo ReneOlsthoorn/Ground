@@ -249,17 +249,18 @@ so that will be the future.
 * At this moment, Ground does not support namespaces, so use a prefix in front of your classname when you reuse the class in different projects.
 * Although float is a 64 bit datatype in Ground, 32 bit float literals can be described with an 'f' behind the value (like 0.0f). 0.0f32 would just look too confusing.
 
+### Looking at the AST tree
+
+
 ### On Windows: Debugging Ground code in x64dbg:
 To reach a certain code location, you can use `asm{  nop}` in Ground to generate a nop instruction. In x64dbg, use ctrl-f 
 an type `nop`. It will show you the location and double click the instruction to go to the location. 
 Set the breakpoint there.  
 On Linux, you can use `edb` as a debugger.
 
-### Optimizer
-Ground contains an optimizer (in `Optimizer.cs`), which will replace literals and removes unused variables. It will 
-scan the assembly code for usage of variables to avoid removing used variables. It also contains a peephole 
-optimizer (in `CodeEmitter.cs`) which refactors code for size and speed. To accomplish that, the emitter contains
-Linear Intermediate Representation (IR) objects.
+### Optimization
+There is a simple AST optimizer (in `Optimizer.cs`), which will replace literals and removes unused variables. It will 
+scan the AST node tree for usage of variables to avoid removing used variables.
 ```
 int a = (2*5)+5+3+(4/2);
 int b = 4*10;
@@ -279,14 +280,17 @@ function NrMoves() : int {
 ```
 The BYTES_PER_MOVE is defined as 8, so you are tempted to do a `>> 3` in stead of a divide by 8. A shift right 
 is faster than a divide operand. However, this is not needed because the optimizer does it for you.
-
-### GroundSideLibrary
-There is a lot of C code in the world. C is practically the base of all major operating systems like Unix, Windows,
-Linux, BSD and MacOS. A lot of C libraries do an excellent job. For instance the unpacking of a `.PNG` file can be
-done with existing C libraries. The `GroundSideLibrary` is a .DLL which contains all that C code and creates an 
-interface for it. It is compiled using MSYS2 MINGW64, which is great and uses MSVCRT or UCRT by default. It is 
-remarkable to see that opensource programmers managed to make a better C environment than Microsoft.
-
+After the node optimization, the code is emitted. Ground emits code as Linear Intermediate Representation (IR) 
+objects and does peephole optimization with that.
+Peephole optimization is like refactoring: it should always 100 percent work. For instance, when the emitted code is:
+```
+push  rax
+pop   rcx
+```
+the peephole optimizer (in `CodeEmitter.cs`) will turn it into:
+```
+mov   rcx, rax
+```
 ### Details about the compiler
 There are several steps done before the generated .EXE file is executed:
 
