@@ -666,16 +666,47 @@ namespace GroundCompiler.Statements
             return false;
         }
 
-        public int Align(int sizeOfVariable, int currentIndex)
+        // Pads currentIndex up to the next multiple of alignmentOfVariable. C places a field at the
+        // next offset that is a multiple of the field's alignment, not of its size.
+        public int Align(int alignmentOfVariable, int currentIndex)
         {
             if (this.IsPacked())
                 return 0;
-            int theNewSizeOfVariable = (sizeOfVariable > 8) ? 8 : sizeOfVariable;
-            int bytesOutOfAlignment = currentIndex % theNewSizeOfVariable;
+            if (alignmentOfVariable <= 1)
+                return 0;
+            int bytesOutOfAlignment = currentIndex % alignmentOfVariable;
             if (bytesOutOfAlignment == 0)
                 return 0;
-            int toAdd = sizeOfVariable - bytesOutOfAlignment;
-            return toAdd;
+            return alignmentOfVariable - bytesOutOfAlignment;
+        }
+
+        // The C alignment rule for a type: scalars align to their size (capped at 8), arrays align
+        // like their element, and structs/classes align like their most restrictive field
+        // (recursively). Note that this is NOT the size: e.g. struct { f32 x, y; } has size 8 but
+        // alignment 4, and double[3] has size 24 but alignment 8.
+        public static int NaturalAlignmentOf(Datatype datatype)
+        {
+            if (datatype.hasArrayDefinition)
+                return NaturalAlignmentOf(datatype.Base!);
+
+            if (datatype.Contains(Datatype.TypeEnum.CustomClass))
+            {
+                var classStatement = datatype.Properties["classStatement"] as ClassStatement;
+                if (classStatement != null)
+                {
+                    int maxAlign = 1;
+                    foreach (var inst in classStatement.InstanceVariableNodes)
+                    {
+                        int alignment = NaturalAlignmentOf(inst.ResultType);
+                        if (alignment > maxAlign)
+                            maxAlign = alignment;
+                    }
+                    return maxAlign;
+                }
+            }
+
+            int size = (int)datatype.TotalSize();
+            return size > 8 ? 8 : size;
         }
 
         public int SizeInBytes()
@@ -683,7 +714,9 @@ namespace GroundCompiler.Statements
             if (this.IsSizeSet())
                 return this.GetSetSize();
 
-            // Every instance must be aligned on it's natural size (2,4,8) according the x64 ABI (Application Binary Interface)
+            // Fields are laid out according to the C alignment rules (see NaturalAlignmentOf and
+            // Align): every field is aligned to its natural alignment, and the struct itself is
+            // padded up to a multiple of its alignment (the largest field alignment).
             // However, a struct like BitmapFileHeader is an old format that uses no alignment.
             // When the "alignment" property is "packed", it will use no alignment. 
             int result = 0;
@@ -692,12 +725,11 @@ namespace GroundCompiler.Statements
             foreach (var inst in this.InstanceVariableNodes)
             {
                 int sizeOfVariable = (int)inst.ResultType.TotalSize();
-                int sizeAddedForAlignment = this.Align(sizeOfVariable, result);
+                int alignmentOfVariable = NaturalAlignmentOf(inst.ResultType);
+                int sizeAddedForAlignment = this.Align(alignmentOfVariable, result);
                 result += sizeAddedForAlignment;
                 result += sizeOfVariable;
 
-                // The alignment of a field is its size, capped at 8 (the same rule Align() uses).
-                int alignmentOfVariable = (sizeOfVariable > 8) ? 8 : sizeOfVariable;
                 if (alignmentOfVariable > maxAlignment)
                     maxAlignment = alignmentOfVariable;
             }
@@ -707,9 +739,6 @@ namespace GroundCompiler.Statements
             // Packed structs have alignment 1 and need no trailing padding.
             if (!this.IsPacked() && maxAlignment > 1)
                 result = (result + maxAlignment - 1) / maxAlignment * maxAlignment;
-
-            //if (this.IsLog2())   // code generatie van niet log2 size classes gaat niet goed. Ik weiger een imul te gaan doen. De oplossing is de grootte log2 te maken.
-            //result = Convert.ToInt32(System.Numerics.BitOperations.RoundUpToPowerOf2(Convert.ToUInt32(result)));
 
             return result;
         }
@@ -730,7 +759,7 @@ namespace GroundCompiler.Statements
             foreach (var inst in this.InstanceVariableNodes)
             {
                 int sizeOfVariable = (int)inst.ResultType.TotalSize();
-                current += Align(sizeOfVariable, current);
+                current += Align(NaturalAlignmentOf(inst.ResultType), current);
                 result.Add((current, sizeOfVariable, inst.ResultType));
                 current += sizeOfVariable;
             }
@@ -786,11 +815,6 @@ namespace GroundCompiler.Statements
             return LinuxStructClass.MEMORY;
         }
 
-        public int SizeInBytesLog2()
-        {
-            return Convert.ToInt32(System.Numerics.BitOperations.RoundUpToPowerOf2(Convert.ToUInt32(this.SizeInBytes())));
-        }
-
         public bool CanBeCompressedToRegister_win64()
         {
             // the win64abi will compress a serie of elements if it fits in a single 64 bit register.
@@ -803,21 +827,6 @@ namespace GroundCompiler.Statements
             // A struct with mixed integer/float eightbytes (MEMORY class) can not be compressed:
             // it is returned via the hidden pointer, just like structs larger than 16 bytes.
             return (this.SizeInBytes() <= 16) && (this.GetLinuxStructClass() != LinuxStructClass.MEMORY);
-        }
-
-        public bool IsF32F32()
-        {
-            if (this.InstanceVariableNodes.Count != 2)
-                return false;
-
-            bool result = true;
-            foreach (var inst in this.InstanceVariableNodes)
-            {
-                bool isF32 = inst.ResultType.Contains(Datatype.TypeEnum.FloatingPoint) && (inst.ResultType.SizeInBytes == 4);
-                if (!isF32)
-                    result = false;
-            }
-            return result;
         }
 
         public string LinuxResultLayout()
@@ -1160,23 +1169,6 @@ namespace GroundCompiler.Statements
         }
 
         public bool AssemblyOnlyFunctionWithNoParameters() => this.Properties.ContainsKey("assembly only function") && this.Properties.ContainsKey("zero parameters");
-
-        public bool NeedsRefcountStructure()
-        {
-            if (this.Properties.ContainsKey("assembly only function"))
-                return false;
-
-            return false;
-            //return true;
-
-            /*  je kunt een statement als print("a"+1) maken en je hebt al reference counting. Dus voorlopig doen we true. Later kunnen we doen:
-            var varSymbols = this._functionStatement!.Body.GetScope()!.GetVariableSymbols();
-            foreach (var varSymbol in varSymbols)
-                if (varSymbol.DataType.IsReferenceType)
-                    return true;
-            return false;
-            */
-        }
 
         public override IEnumerable<AstNode> Nodes
         {

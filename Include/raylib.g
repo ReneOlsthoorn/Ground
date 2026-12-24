@@ -168,16 +168,16 @@ dll raylib function BeginDrawing();
 dll raylib function EndDrawing();
 dll raylib function ClearBackground(u32 color);
 dll raylib function DrawText(string text, int posX, int posY, int fontSize, u32 color);
-dll raylib function DrawCircleV(u64 center, f32 radius, u32 color);
+dll raylib function DrawCircleV(raylib_Vector2 center, f32 radius, u32 color);
 
 // Timing-related functions
 dll raylib function SetTargetFPS(int fps);  // Set target FPS (maximum)
 dll raylib function GetFrameTime() : f32;   // Get time in seconds for last frame drawn (delta time)
 dll raylib function GetTime() : float;      // Get elapsed time in seconds since InitWindow()
-dll raylib function GetFPS() : int;         // Get current FPS
+dll raylib function GetFPS() : i32;         // Get current FPS
 
 dll raylib function LoadShaderFromMemory(string vsCode, string fsCode) : raylib_Shader;
-dll raylib function GetShaderLocation(raylib_Shader shader, string uniformName) : int;
+dll raylib function GetShaderLocation(raylib_Shader shader, string uniformName) : i32;
 dll raylib function SetShaderValue(raylib_Shader shader, int locIndex, ptr value, int uniformType);
 dll raylib function SetShaderValueV(raylib_Shader shader, int locIndex, ptr value, int uniformType, int count);
 dll raylib function SetShaderValueTexture(raylib_Shader shader, int locIndex, raylib_Texture2D texture);
@@ -187,17 +187,17 @@ dll raylib function DrawRectangle(int posX, int posY, int width, int height, u32
 dll raylib function UnloadShader(raylib_Shader shader);
 dll raylib function IsShaderValid(raylib_Shader shader) : bool;
 
-dll raylib function rlGetVersion() : int;
+dll raylib function rlGetVersion() : i32;
 dll raylib function LoadTexture(string fileName) : raylib_Texture2D;
 dll raylib function UnloadTexture(raylib_Texture2D texture2d);
 dll raylib function DrawTexture(raylib_Texture2D texture2d, int posX, int posY, u32 tint);
-dll raylib function DrawTexturePro(raylib_Texture2D texture2d, raylib_Rectangle source, raylib_Rectangle dest, raylib_Vector2 origin, float rotation, u32 tint);
+dll raylib function DrawTexturePro(raylib_Texture2D texture2d, raylib_Rectangle source, raylib_Rectangle dest, raylib_Vector2 origin, f32 rotation, u32 tint);
 dll raylib function DrawTextureRec(raylib_Texture2D texture2d, raylib_Rectangle source, raylib_Vector2 position, u32 tint);
 dll raylib function GetMousePosition() : raylib_Vector2;
 
 dll raylib function GetCurrentMonitor() : i32;
-dll raylib function GetMonitorWidth(int monitor) : int;
-dll raylib function GetMonitorHeight(int monitor) : int;
+dll raylib function GetMonitorWidth(int monitor) : i32;
+dll raylib function GetMonitorHeight(int monitor) : i32;
 dll raylib function SetConfigFlags(u64 flags);
 
 dll raylib function GetScreenWidth() : i32;

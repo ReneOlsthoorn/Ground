@@ -17,7 +17,6 @@ public class LinuxAbiParameterManager
     private CodeEmitter emitter;
     public int integerRegisterIndex = 0; // 6 registers, rdi, rsi, rdx, rcx, r8, r9
     public int floatRegisterIndex = 0;  // 8 registers xmm0-xmm7
-    public int nrRegistersOnStack = 0; // remaining parameters are put on the stack. This is the number of 64 bit stack elements
     public DllFunctionSymbol dllFunctionSymbol;
     public List<string> registerAllocation;
     public int totalStackByteSize = 0;
@@ -29,7 +28,6 @@ public class LinuxAbiParameterManager
         integerRegisterIndex = 0;
         floatRegisterIndex = 0;
         totalStackByteSize = 0;
-        nrRegistersOnStack = 0;
         this.dllFunctionSymbol = theDllFunctionSymbol;
         registerAllocation = new List<string>();
     }
@@ -40,7 +38,6 @@ public class LinuxAbiParameterManager
         if (floatRegisterIndex > 7 || (floatRegisterIndex == 7 && par.Properties.ContainsKey(FunctionParameterPropKey.LinuxTwoRegisterParameter)))
         {
             par.Properties[FunctionParameterPropKey.LinuxNormalParameterOnStack] = true;
-            nrRegistersOnStack++;
             par.Properties[FunctionParameterPropKey.LinuxParameterStackOffset] = totalStackByteSize;
             totalStackByteSize += 8;
         }
@@ -60,7 +57,6 @@ public class LinuxAbiParameterManager
         if (integerRegisterIndex > 5 || (integerRegisterIndex == 5 && par.Properties.ContainsKey(FunctionParameterPropKey.LinuxTwoRegisterParameter)))
         {
             par.Properties[FunctionParameterPropKey.LinuxNormalParameterOnStack] = true;
-            nrRegistersOnStack++;
             par.Properties[FunctionParameterPropKey.LinuxParameterStackOffset] = totalStackByteSize;
             totalStackByteSize += 8;
         }
@@ -112,7 +108,6 @@ public class LinuxAbiParameterManager
         par.Properties[FunctionParameterPropKey.LinuxParameterStackOffset] = totalStackByteSize;
         par.Properties[FunctionParameterPropKey.LinuxParameterNrBytes] = nrBytes;
         totalStackByteSize += (nrBytes + 7) & ~7;
-        nrRegistersOnStack++;
     }
 
     public void Load(List<Expression> argNodes, List<FunctionParameter> functionParameters)

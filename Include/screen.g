@@ -1,5 +1,4 @@
 
-
 #define SCREEN_TEXTCOLUMNS 80
 #define SCREEN_TEXTROWS 45
 #define SCREEN_TEXTSIZE SCREEN_TEXTCOLUMNS*SCREEN_TEXTROWS
@@ -84,12 +83,6 @@ ConvertFonts(surfacePixels, g.[font256_p], g.[font32_p]);
 sdl3.SDL_DestroySurface(fontSurface);
 sdl3.SDL_DestroySurface(convertedSurface);
 
-/*
-byte[] font256OnDisk = sidelib.LoadImage(SCREENFONT256FILEPATH);
-if (font256OnDisk == null) { user32.MessageBox(null, "The font charset16x16.png cannot be found!", "Message", g.MB_OK); return; }
-sidelib.ConvertFonts(font256OnDisk, g.[font256_p], g.[font32_p]);
-sidelib.FreeImage(font256OnDisk);
-*/
 
 function FreeScreenBuffers() {
 	cruntime.free(g.[font256_p]);
@@ -99,91 +92,121 @@ function FreeScreenBuffers() {
 	cruntime.free(g.[screencolor_p]);
 }
 
+#linux asm procedures { %define PrintScreenStringDefined 1 }
+#linux asm procedures { %define PrintScreenColorStringDefined 1 }
 
 asm procedures {
 PrintScreenString:
-  push	r8 r9 r10 r11 rdx
-  mov	r8, rax		; rax = string ptr
-  mov	r11, 0		; result string length
-  mov	r9, 0	
-  mov	r10, [screentext_p]
-  add	r10, [screen_cursor]
+  push  rcx
+  push  rdx
+  push  r8
+  push  r9
+  push  r10
+  push  r11
+  mov   r8, rax              ; r8  = string ptr
+  xor   r9, r9               ; r9  = index in string
+  mov   r10, [screentext_p]
+  mov   r11, [screen_cursor] ; r11 = current cursor
 .loopChar:
-  xor	eax, eax
-  mov	al, [r8+r9]
-  cmp	al, 0
-  jz	.end
-  cmp	al, 0x0d
-  je	.nextChar
-  cmp	al, 0x0a
-  jne	.notReturn
-  mov	rax, [screen_cursor]
-  xor	edx, edx
-  mov	r11, GC_SCREEN_TEXTCOLUMNS
-  div	r11
-  mov	r11, GC_SCREEN_TEXTCOLUMNS
-  sub	r11, rdx
-  jmp	.nextChar
+  xor   eax, eax
+  mov   al, [r8+r9]
+  cmp   al, 0
+  je    .end
+  cmp   al, 0x0d
+  je    .nextChar
+  cmp   al, 0x0a
+  jne   .notReturn
+  mov   rax, r11
+  xor   edx, edx
+  mov   rcx, GC_SCREEN_TEXTCOLUMNS
+  div   rcx
+  sub   rcx, rdx             ; columns left on this line
+  add   r11, rcx             ; start of the next line
+  jmp   .nextChar
 .notReturn:
-  mov	[r10+r9], al
-  inc	r11
-.nextChar:  
-  inc	r9
-  jmp	.loopChar
+  mov   [r10+r11], al
+  inc   r11
+.nextChar:
+  inc   r9
+  jmp   .loopChar
 .end:
-  mov	r8, [screen_cursor]
-  add	r8, r11
-  mov	[screen_cursor], r8
-  pop	rdx r11 r10 r9 r8
+  mov   [screen_cursor], r11
+  pop   r11
+  pop   r10
+  pop   r9
+  pop   r8
+  pop   rdx
+  pop   rcx
   ret
 
 PrintScreenColorString:
-  push	r8 r9 r10 r11 r12 r13 r14 rdx
-  mov	r13, r8
-  mov	r8, rax		; rax = string ptr
-  mov	r11, 0		; result string length
-  mov	r9, 0	
-  mov	r10, [screentext_p]
-  add	r10, [screen_cursor]
-  mov	r14, [screentext_old_p]
-  add	r14, [screen_cursor]
-  mov	r12, [screencolor_p]
-  add	r12, [screen_cursor]
+  push  rcx
+  push  rdx
+  push  r8
+  push  r9
+  push  r10
+  push  r11
+  push  r12
+  push  r13
+  push  r14
+  mov   r13, r8              ; r13b = color
+  mov   r8, rax              ; r8  = string ptr
+  xor   r9, r9               ; r9  = index in string
+  mov   r10, [screentext_p]
+  mov   r14, [screentext_old_p]
+  mov   r12, [screencolor_p]
+  mov   r11, [screen_cursor] ; r11 = current cursor
 .loopChar:
-  xor	eax, eax
-  mov	al, [r8+r9]
-  cmp	al, 0
-  jz	.end
-  cmp	al, 0x0d
-  je	.nextChar
-  cmp	al, 0x0a
-  jne	.notReturn
-  mov	rax, [screen_cursor]
-  xor	edx, edx
-  mov	r11, GC_SCREEN_TEXTCOLUMNS
-  div	r11
-  mov	r11, GC_SCREEN_TEXTCOLUMNS
-  sub	r11, rdx
-  jmp	.nextChar
+  xor   eax, eax
+  mov   al, [r8+r9]
+  cmp   al, 0
+  je    .end
+  cmp   al, 0x0d
+  je    .nextChar
+  cmp   al, 0x0a
+  jne   .notReturn
+  mov   rax, r11
+  xor   edx, edx
+  mov   rcx, GC_SCREEN_TEXTCOLUMNS
+  div   rcx
+  sub   rcx, rdx             ; columns left on this line
+  add   r11, rcx             ; start of the next line
+  jmp   .nextChar
 .notReturn:
-  mov	[r10+r9], al
-  mov	byte [r14+r9], 0
-  mov	[r12+r9], r13b
-  inc	r11
-.nextChar:  
-  inc	r9
-  jmp	.loopChar
+  mov   [r10+r11], al
+  mov   byte [r14+r11], 0    ; force a redraw of this character
+  mov   [r12+r11], r13b
+  inc   r11
+.nextChar:
+  inc   r9
+  jmp   .loopChar
 .end:
-  mov	r8, [screen_cursor]
-  add	r8, r11
-  mov	[screen_cursor], r8
-  pop	rdx r14 r13 r12 r11 r10 r9 r8
+  mov   [screen_cursor], r11
+  pop   r14
+  pop   r13
+  pop   r12
+  pop   r11
+  pop   r10
+  pop   r9
+  pop   r8
+  pop   rdx
+  pop   rcx
   ret
 }
 
 
 function DrawTextLine(int lineNr) asm {
-  push	rsi rdi r8 r9 r10 r11 r12 r13 r14 r15 rcx
+  push	rsi
+  push	rdi
+  push	r8
+  push	r9
+  push	r10
+  push	r11
+  push	r12
+  push	r13
+  push	r14
+  push	r15
+  push	rcx
   mov	rcx, [lineNr@DrawTextLine]
 
   mov	rax, rcx
@@ -268,7 +291,17 @@ function DrawTextLine(int lineNr) asm {
   cmp	rcx, GC_SCREEN_TEXTCOLUMNS
   jne	.column_loop
 
-  pop	rcx r15 r14 r13 r12 r11 r10 r9 r8 rdi rsi
+  pop	rcx
+  pop	r15
+  pop	r14
+  pop	r13
+  pop	r12
+  pop	r11
+  pop	r10
+  pop	r9
+  pop	r8
+  pop	rdi
+  pop	rsi
 }
 
 function ScreenDrawTextLines() {

@@ -30,17 +30,10 @@ namespace GroundCompiler
             int offset = 0;
             foreach (var varSymbol in theVariables)
             {
-                int sizeOfVariable = varSymbol.DataType.SizeInBytes;
-                int sizeOfFirstVariable = sizeOfVariable;
-
-                // It appears that the alignment is dependant on the size of the subitems. So the alignment will look at the first variable in case of a class.
-                if (varSymbol.DataType.isClass())
-                {
-                    var subClsStmt = varSymbol.DataType.Properties["classStatement"] as ClassStatement;
-                    List<LocalVariableSymbol> theSubVariables = subClsStmt.GetScope()!.GetVariableSymbols();
-                    sizeOfFirstVariable = theSubVariables[0].DataType.SizeInBytes;
-                } 
-                int sizeAddedForAlignment = this.ClassStatement.Align(sizeOfFirstVariable, offset);
+                // The same layout rules as ClassStatement.SizeInBytes(): align to the field's natural
+                // alignment (C rules) and advance by the field's full size (arrays: element count * element size).
+                int sizeOfVariable = (int)varSymbol.DataType.TotalSize();
+                int sizeAddedForAlignment = this.ClassStatement.Align(ClassStatement.NaturalAlignmentOf(varSymbol.DataType), offset);
                 offset += sizeAddedForAlignment;
                 Emitter.WriteEqu($"{varSymbol.Name}@{ClassName}", offset);
                 offset += sizeOfVariable;

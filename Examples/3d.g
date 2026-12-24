@@ -229,9 +229,13 @@ while (StatusRunning)
 
 	g.[screen_cursor] = SCREEN_TEXTCOLUMNS;
 	println("The 3d object is calculated using cglm.");
-	println("It's hard to build it on linux.");
-	println("");
-	println("It is necessary to link ");
+	println("Cglm is not available by default on Manjaro Linux.\n\n");
+	println("You need to build it from source using:");
+	println("--> pamac build cglm.\n\n");
+	println("After that, you need to relink it to libm.");
+	println("--> sudo patchelf --add-needed libm.so.6 /usr/lib/libcglm.so.0\n\n");
+	println("These kind of manual actions are a problem for large scale linux acceptance.");
+	println("Maybe A.I. can bridge the gap...");
 
 	ScreenDrawTextLines();
 	//GC_ClearScreenPixels(0xff000000);

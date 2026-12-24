@@ -398,7 +398,17 @@ namespace GroundCompiler
             string functionName = (string)dllFunctionSymbol.FunctionStmt.Name.Lexeme;
 
             int nrArguments = expr.ArgumentNodes.Count;
-            int nrArgumentsToRelease = nrArguments - 4;   // the first 4 are put in the registers
+
+            /* When the result is a struct bigger than 8 bytes, the caller reserves space for the
+               result and passes a pointer to it in RCX (the hidden result pointer). That pointer
+               takes the first register slot, so only 3 arguments fit in the registers (rdx, r8, r9).
+               Without a hidden result pointer the first 4 arguments go in rcx, rdx, r8 and r9. */
+            bool hiddenResultPointer = false;
+            if (dllFunctionSymbol.FunctionStmt.ResultDatatype?.isClass() ?? false)
+                hiddenResultPointer = dllFunctionSymbol.FunctionStmt.ResultDatatype.SizeInBytes > 8;
+
+            int registerArguments = hiddenResultPointer ? 3 : 4;
+            int nrArgumentsToRelease = nrArguments - registerArguments;   // the first ones are put in the registers
 
             if ((nrArgumentsToRelease > 0) && (nrArgumentsToRelease % 2 == 1))
             {
@@ -422,15 +432,12 @@ namespace GroundCompiler
 
             int registerIndex = 0;
 
-            /* When the returntype is bigger than 8 bytes, when need to reserve space on the stack and put it in RCX */
-            if (dllFunctionSymbol.FunctionStmt.ResultDatatype?.isClass() ?? false)
+            /* When the returntype is bigger than 8 bytes, we need to reserve space on the stack and put it in RCX */
+            if (hiddenResultPointer)
             {
-                int nrBytes = dllFunctionSymbol.FunctionStmt.ResultDatatype.SizeInBytes;
-                if (nrBytes > 8)
-                {
-                    emitter.ReserveOnStack(nrBytes, "rcx");
-                    registerIndex += 1;
-                }
+                int nrBytes = dllFunctionSymbol.FunctionStmt.ResultDatatype!.SizeInBytes;
+                emitter.ReserveOnStack(nrBytes, "rcx");
+                registerIndex += 1;
             }
 
             string groupName = (string)dllFunctionSymbol.FunctionStmt.Properties["group"];
@@ -438,19 +445,12 @@ namespace GroundCompiler
 
             int resultRAXsize = dllFunctionSymbol.FunctionStmt.Result_RAX_Register_Size();
 
-            if (nrArguments > 0)
-            {
-                InsertFastCallArgument(registerIndex++, expr.ArgumentNodes[0]);
-                if (nrArguments > 1)
-                    InsertFastCallArgument(registerIndex++, expr.ArgumentNodes[1]);
-            }
-
-            if (nrArguments > 2)
-            {
-                InsertFastCallArgument(registerIndex++, expr.ArgumentNodes[2]);
-                if (nrArguments > 3)
-                    InsertFastCallArgument(registerIndex++, expr.ArgumentNodes[3]);
-            }
+            /* Put the arguments that fit in registers into their register. The remaining arguments
+               stay on the stack (they were pushed above, in reverse order). With a hidden result
+               pointer only 3 arguments fit in the registers, so the 4th and further arguments
+               stay on the stack as well. */
+            for (int i = 0; i < nrArguments && i < registerArguments; i++)
+                InsertFastCallArgument(registerIndex++, expr.ArgumentNodes[i]);
 
             int stackToReserve = 32;
             if (!emitter.IsAlign16(emitter.StackPos - stackToReserve))
@@ -461,7 +461,7 @@ namespace GroundCompiler
             emitter.CodeIR("call", $"[{groupName}_{functionName}]");
             emitter.CodeIR("add", "rsp", $"{hexStackToReserve}h");
             emitter.StackAdd(stackToReserve);
-            // If we have more than 4 parameters, than we need to free those stack parameters.
+            // If we have more parameters than fit in the registers, than we need to free those stack parameters.
             if (nrArgumentsToRelease > 0)
             {
                 int extraToRelease = ((nrArgumentsToRelease * 8) + 15) & ~15;
@@ -670,6 +670,9 @@ namespace GroundCompiler
                     case 3:
                         theRegister = "xmm3";
                         break;
+                    default:
+                        Compiler.Error($"InsertFastCallArgument: the {index + 1}:th argument does not fit in the register arguments (xmm0-xmm3). It should have stayed on the stack.");
+                        break;
                 }
                 compiler.cpu.ReserveRegister(theRegister);
                 emitter.Pop(expr, theRegister);
@@ -690,6 +693,9 @@ namespace GroundCompiler
                         break;
                     case 3:
                         theRegister = "r9";
+                        break;
+                    default:
+                        Compiler.Error($"InsertFastCallArgument: the {index + 1}:th argument does not fit in the register arguments (rcx, rdx, r8, r9). It should have stayed on the stack.");
                         break;
                 }
                 compiler.cpu.ReserveRegister(theRegister);
@@ -757,20 +763,8 @@ namespace GroundCompiler
             if (arg == null)
                 return;
 
-            if (arg is Variable or PropertyExpression)
+            if ((arg is Variable or PropertyExpression) || Datatype.IsPointerType(arg.ExprType))
             {
-                compiler.cpu.ReserveRegister("r11");
-                emitter.CodeIR("mov", "r11", "rax");
-                emitter.Unindirect(sizeInBytes - 8, "[rax+8]");
-                emitter.Push();
-                emitter.CodeIR("mov", "rax", "r11");
-                emitter.Unindirect(8);
-                emitter.Push();
-                compiler.cpu.FreeRegister("r11");
-            }
-            else if (Datatype.IsPointerType(arg.ExprType))
-            {
-                // A pointer argument that points to the struct data: rax holds the pointer.
                 compiler.cpu.ReserveRegister("r11");
                 emitter.CodeIR("mov", "r11", "rax");
                 emitter.Unindirect(sizeInBytes - 8, "[rax+8]");
