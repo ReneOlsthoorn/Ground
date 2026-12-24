@@ -155,7 +155,8 @@ namespace GroundCompiler
             foreach (var unusedVar in allVarsUnused)
             {
                 string asmVariableName = unusedVar.Key;
-                if (asmKeyDictionary.ContainsKey(asmVariableName))
+                string nameWithoutClass = string.Join('@', asmVariableName.Split('@').Take(2));    // assembly code can also use variable@function.
+                if (asmKeyDictionary.ContainsKey(asmVariableName) || asmKeyDictionary.ContainsKey(nameWithoutClass))
                     continue;
 
                 int nrFunctionCallNodes = unusedVar.Value.FindAllNodes(typeof(FunctionCall)).Count();

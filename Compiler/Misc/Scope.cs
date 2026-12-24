@@ -76,7 +76,15 @@ namespace GroundCompiler
         public string? GetNameIncludingLocalScope(string id)
         {
             if (Contains(id) && Symboltable[id] is LocalVariableSymbol)
-                return $"{id}@{Owner.GetScopeName().Lexeme}";
+            {
+                // Include the class or group, because functions in different classes can have the same name.
+                string? groupOrClassName = (Owner as FunctionStatement)?.GetGroupOrClassName();
+                return $"{id}@{Owner.GetScopeName().Lexeme}" + ((groupOrClassName != null) ? $"@{groupOrClassName}" : "");
+            }
+
+            // A parameter hides a variable with the same name in a parent scope.
+            if (Contains(id) && Symboltable[id] is FunctionParameterSymbol)
+                return null;
 
             if (Parent != null)
                 return Parent.GetNameIncludingLocalScope(id);

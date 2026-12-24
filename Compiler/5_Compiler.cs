@@ -277,20 +277,15 @@ namespace GroundCompiler
             string testLabel = emitter.NewLabel();
             string doneLabel = emitter.NewLabel();
             whileStmt.Properties["breakLabel"] = doneLabel;
-            string? continueLabel = null;
-            if (whileStmt.IncrementNode != null)
-            {
-                continueLabel = emitter.NewLabel();
-                whileStmt.Properties["continueLabel"] = continueLabel;
-            }
+            string continueLabel = (whileStmt.IncrementNode != null) ? emitter.NewLabel() : testLabel;
+            whileStmt.Properties["continueLabel"] = continueLabel;
             emitter.InsertLabel(testLabel);
             EmitExpression(whileStmt.ConditionNode);
             emitter.JumpToLabelIfFalse(doneLabel);
             EmitStatement(whileStmt.BodyNode);
             if (whileStmt.IncrementNode != null)
             {
-                if (continueLabel != null)
-                    emitter.InsertLabel(continueLabel);
+                emitter.InsertLabel(continueLabel);
                 EmitStatement(whileStmt.IncrementNode);
             }
             emitter.JumpToLabel(testLabel);

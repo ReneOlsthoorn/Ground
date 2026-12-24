@@ -442,9 +442,12 @@ namespace GroundCompiler
                 if (copyDatatypeToSource)
                     sourceExpr.ExprType = destinationDatatype;
             }
-            else if (sourceDatatype.Contains(Datatype.TypeEnum.Integer) && destinationDatatype.Contains(Datatype.TypeEnum.Integer) && destinationDatatype.SizeInBytes < sourceDatatype.SizeInBytes)
+            else if (sourceDatatype.Contains(Datatype.TypeEnum.Integer) && destinationDatatype.Contains(Datatype.TypeEnum.Integer) &&
+                (destinationDatatype.SizeInBytes < sourceDatatype.SizeInBytes ||
+                 destinationDatatype.Contains(Datatype.TypeEnum.Signed) != sourceDatatype.Contains(Datatype.TypeEnum.Signed)))
             {
-                emitter.resizeCurrent(destinationDatatype.SizeInBytes);
+                // A negative i8 in an u8 or u32 must become positive.
+                emitter.resizeCurrent(destinationDatatype);
             }
             else if (sourceDatatype.Contains(Datatype.TypeEnum.FloatingPoint) && destinationDatatype.Contains(Datatype.TypeEnum.FloatingPoint) && (destinationDatatype.SizeInBytes != sourceDatatype.SizeInBytes))
             {

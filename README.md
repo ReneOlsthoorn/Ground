@@ -5,7 +5,7 @@ computing. It allows mixing high-level programming constructs with x86-64. The a
 Ground code, so the programmer stays in control of the CPU.  
   
 Ground supports classes, functions and arrays, statements like `if`, `for` and `while`, datatypes 
-like `int`, `float`, `byte`, `string`. See file `unittests.g` for syntax examples.  
+like `int`, `float`, `byte`, `string`. See the [manual](manual.md) for syntax examples.  
   
 Ground variables can be referenced in the inserted assembly by using the generated symbolic constants. The compiler 
 itself is written in C# and generates x86-64 assembly which is assembled by [NASM](https://www.nasm.us/) on Linux and 

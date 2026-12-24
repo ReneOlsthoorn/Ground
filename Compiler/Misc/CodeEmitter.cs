@@ -1,6 +1,5 @@
 ﻿using GroundCompiler.Expressions;
 using GroundCompiler.Statements;
-using System.ComponentModel.Design;
 using System.Diagnostics;
 using System.Globalization;
 
@@ -1068,7 +1067,10 @@ namespace GroundCompiler
                     CodeIR("movd", "xmm0", $"[{reg}]");
             }
             else
+            {
                 CodeIR("mov", $"{cpu.RAX_Register_Sized(nrBytes)}", $"[{reg}]");
+                SignExtend(datatype);
+            }
             cpu.FreeRegister(reg);
         }
         public void StorePointingTo(Datatype datatype)
@@ -1256,6 +1258,7 @@ namespace GroundCompiler
                     CodeIR("movzx", "eax", $"word [{reg}+{instVar}]");
                 else if (nrBytes == 1)
                     CodeIR("movzx", "eax", $"byte [{reg}+{instVar}]");
+                SignExtend(datatype);
             }
         }
 
@@ -1423,7 +1426,7 @@ namespace GroundCompiler
         public void SignExtend(Datatype theType)
         {
             if (theType.IsValueType && theType.Contains(Datatype.TypeEnum.Signed) && theType.Contains(Datatype.TypeEnum.Integer) && theType.SizeInBytes < 8)
-                CodeIR("movsx", "rax", $"{cpu.RAX_Register_Sized(theType.SizeInBytes)}");
+                CodeIR((theType.SizeInBytes == 4 ? "movsxd" : "movsx"), "rax", $"{cpu.RAX_Register_Sized(theType.SizeInBytes)}");
         }
 
         public void Unindirect(int nrBytes, string indirectStr = "[rax]")
@@ -1563,8 +1566,16 @@ namespace GroundCompiler
                 CodeIR("cvtss2sd", "xmm0", "xmm0");
         }
 
-        public void resizeCurrent(int newNrBytes)
+        // Narrow the integer in rax to the size of newDatatype. Rax always holds the full 64-bit value,
+        // so signed types must be sign extended and unsigned types must be zero extended.
+        public void resizeCurrent(Datatype newDatatype)
         {
+            if (newDatatype.Contains(Datatype.TypeEnum.Signed))
+            {
+                SignExtend(newDatatype);
+                return;
+            }
+            int newNrBytes = newDatatype.SizeInBytes;
             if (newNrBytes == 1)
                 CodeIR("and", "rax", "0xff");
             else if (newNrBytes == 2)

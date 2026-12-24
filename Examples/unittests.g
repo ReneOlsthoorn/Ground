@@ -639,4 +639,20 @@ assert(bodyTmp.index1 == 9);
 assert(balls2[0].index1 == 10);
 
 
+i8 i90 = -10;
+i90 = i90 + 2;
+assert(i90 == -8);
+
+
+int i91 = 0;
+int i92 = 0;
+while (i91 < 10) {
+	i91 = i91 + 1;
+	if (i91 >= 10)
+		continue;
+	i92 = i92 + 1;
+}
+assert(i92 == 9);
+
+
 println("SUCCESS: unittests were completed with SUCCESS.");
