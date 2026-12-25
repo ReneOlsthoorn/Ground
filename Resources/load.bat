@@ -39,16 +39,16 @@ tar -xf %THEFILE% SDL3_image.dll
 
 
 rem  *** raylib ***
-set THEFILE="raylib-6.0.zip"
+set THEFILE="raylib-6.2.zip"
 if exist %THEFILE% (
   echo File %THEFILE% already exists. Skipping download.
 ) else (
   echo Downloading %THEFILE%...
-  curl -L -o %THEFILE% "https://github.com/raysan5/raylib/releases/download/6.0/raylib-6.0_win64_msvc16.zip"
+  curl -L -o %THEFILE% "https://github.com/raysan5/raylib/releases/download/6.2/raylib-6.2_win64_msvc16.zip"
 )
 tar -xf %THEFILE%
-move raylib-6.0_win64_msvc16\lib\raylib.dll .
-rmdir /s /q raylib-6.0_win64_msvc16
+move raylib-6.2_win64_msvc16\lib\raylib.dll .
+rmdir /s /q raylib-6.2_win64_msvc16
 
 
 rem  *** libcurl-x64.dll ***  Needed for the ConnectFour example

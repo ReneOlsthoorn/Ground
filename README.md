@@ -544,8 +544,8 @@ has less features out of the box. So raylib will be the default game programming
 the default assembler.
 
 ### Expert Programming Advise
-Local executables are pushed out. A.I. can reverse engineer the executables. HTML, CSS, Javascript, Typescript, WebAssemblies and 
-WebGL seems to be the future. A.I. will make it easier to develop for this complex stack.
+Local executables are pushed out, because A.I. can reverse engineer them. HTML, CSS, Javascript, Typescript, WebAssemblies and 
+WebGL seems to be the future. A.I. will dominate programming.
 
 ### Smoothscroller
 <p align="center">
@@ -709,3 +709,4 @@ Tempo Typen</p>
 2026.10: Continued to work on the `System V AMD64 ABI`. Move to `NASM` for Linux. Removed Soloud.  
 2026.11: Upgraded Windows assembler to `FASM 2`. Refactored FunctionCall. New keyword: `volatile`. Use it to prevent the optimizer from removing your variable.  
 2026.12: Peephole optimizations added. The results are great! Also replaced Chipmunk with Box2d due to a freeze issue with the MSYS2 and Linux Chipmunk DLLs.  
+2026.12: A.I. landed on Ground. Many examples converted to raylib.  

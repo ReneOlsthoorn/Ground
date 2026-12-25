@@ -56,6 +56,20 @@
 #define PIXELFORMAT_COMPRESSED_ASTC_4x4_RGBA  23  // 8 bpp
 #define PIXELFORMAT_COMPRESSED_ASTC_8x8_RGBA  24  // 2 bpp
 
+#define TEXTURE_FILTER_POINT     0  // No filter, just pixel approximation
+#define TEXTURE_FILTER_BILINEAR  1  // Linear filtering
+#define TEXTURE_WRAP_REPEAT      0  // Repeats texture in tiled mode
+#define TEXTURE_WRAP_CLAMP       1  // Clamps texture to edge pixel in tiled mode
+
+#define KEY_RIGHT 262
+#define KEY_LEFT  263
+#define KEY_DOWN  264
+#define KEY_UP    265
+
+#define MOUSE_BUTTON_LEFT   0
+#define MOUSE_BUTTON_RIGHT  1
+#define MOUSE_BUTTON_MIDDLE 2
+
 
 class raylib_Vector2 struct {
 	f32 x;
@@ -168,6 +182,7 @@ dll raylib function BeginDrawing();
 dll raylib function EndDrawing();
 dll raylib function ClearBackground(u32 color);
 dll raylib function DrawText(string text, int posX, int posY, int fontSize, u32 color);
+dll raylib function MeasureText(string text, int fontSize) : i32;
 dll raylib function DrawCircleV(raylib_Vector2 center, f32 radius, u32 color);
 
 // Timing-related functions
@@ -194,6 +209,9 @@ dll raylib function DrawTexture(raylib_Texture2D texture2d, int posX, int posY, 
 dll raylib function DrawTexturePro(raylib_Texture2D texture2d, raylib_Rectangle source, raylib_Rectangle dest, raylib_Vector2 origin, f32 rotation, u32 tint);
 dll raylib function DrawTextureRec(raylib_Texture2D texture2d, raylib_Rectangle source, raylib_Vector2 position, u32 tint);
 dll raylib function GetMousePosition() : raylib_Vector2;
+dll raylib function IsMouseButtonDown(int button) : bool;
+dll raylib function IsMouseButtonPressed(int button) : bool;
+dll raylib function IsMouseButtonReleased(int button) : bool;
 
 dll raylib function GetCurrentMonitor() : i32;
 dll raylib function GetMonitorWidth(int monitor) : i32;
@@ -214,6 +232,8 @@ dll raylib function IsWindowReady() : bool;
 
 dll raylib function ToggleFullscreen();
 dll raylib function UpdateTexture(raylib_Texture2D texture, ptr pixels);
+dll raylib function SetTextureFilter(raylib_Texture2D texture, int filter);
+dll raylib function SetTextureWrap(raylib_Texture2D texture, int wrap);
 dll raylib function LoadTextureFromImage(raylib_Image image) : raylib_Texture2D;
 dll raylib function LoadRenderTexture(int width, int height) : raylib_RenderTexture;
 
@@ -224,6 +244,9 @@ dll raylib function ColorFromHSV(f32 hue, f32 saturation, f32 value) : u32;
 
 dll raylib function GetKeyPressed() : u32;
 dll raylib function GetCharPressed() : u32;
+dll raylib function IsKeyDown(int key) : bool;
+dll raylib function IsKeyPressed(int key) : bool;
+dll raylib function IsKeyPressedRepeat(int key) : bool;
 
 dll raylib function DrawFPS(int posX, int posY);
 dll raylib function ClearWindowState(u32 flags);
@@ -233,6 +256,7 @@ dll raylib function LoadSoundFromWave(raylib_Wave wave) : raylib_Sound;
 dll raylib function UnloadWave(raylib_Wave wave);
 dll raylib function UnloadSound(raylib_Sound sound);
 dll raylib function PlaySound(raylib_Sound sound);
+dll raylib function IsSoundPlaying(raylib_Sound sound) : bool;
 dll raylib function InitAudioDevice();
 dll raylib function CloseAudioDevice();
 dll raylib function SetMasterVolume(f32 volume);

@@ -39,6 +39,7 @@ sdl3.SDL_SetRenderVSync(renderer, 1);
 
 ptr surface = sdl3_image.IMG_Load("image/bugs_wood.jpg");
 if (surface == null) { sdl3.SDL_ShowSimpleMessageBox(g.SDL_MESSAGEBOX_ERROR, "Error", "The file cannot be found!", null); return; }
+sdl3.SDL_SaveBMP(surface, "image/bugs_wood.bmp");
 ptr convertedSurface = sdl3.SDL_ConvertSurface(surface, g.SDL_PIXELFORMAT_ARGB8888);
 
 SDL_Surface* psurface = convertedSurface;

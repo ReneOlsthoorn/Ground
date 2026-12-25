@@ -11,6 +11,8 @@ gc_windows equ 0
 
 %include 'Include/raylib_extern.inc'
 %include 'Include/clib_extern.inc'
+%include 'Include/box2d_extern.inc'
+%include 'Include/glm_extern.inc'
 
 section .text
 default rel

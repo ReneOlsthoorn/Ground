@@ -25,8 +25,9 @@ void main() {
 	fragColor = vec4(1.0, c, c, 1.0);
 }`;
 
-raylib.SetConfigFlags(CONFIG_FLAG_WINDOW_UNDECORATED | CONFIG_FLAG_WINDOW_MAXIMIZED);
-raylib.InitWindow(0, 0, "-");
+raylib.InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Spiral effect done with GLSL");
+//raylib.SetConfigFlags(CONFIG_FLAG_WINDOW_UNDECORATED | CONFIG_FLAG_WINDOW_MAXIMIZED);
+//raylib.InitWindow(0, 0, "-");
 if (gc.linux)
     raylib.SetTargetFPS(60);
 

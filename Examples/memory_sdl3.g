@@ -68,6 +68,7 @@ ptr tmpSurface = sdl3_image.IMG_Load("image/memory_tiles.jpg");
 if (tmpSurface == null) { sdl3.SDL_ShowSimpleMessageBox(g.SDL_MESSAGEBOX_INFORMATION, "Message", "The file cannot be found!", null); return; }
 ptr sheetTexture = sdl3.SDL_CreateTextureFromSurface(renderer, tmpSurface);
 sdl3.SDL_SetTextureScaleMode(sheetTexture, g.SDL_SCALEMODE_NEAREST);
+sdl3.SDL_SaveBMP(tmpSurface, "image/memory_tiles.bmp");
 sdl3.SDL_DestroySurface(tmpSurface);
 
 tmpSurface = sdl3_image.IMG_Load("image/memory_outline.png");

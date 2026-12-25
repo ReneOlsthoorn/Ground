@@ -37,7 +37,7 @@ dll sdl3 function SDL_CreateWindow(string title, int w, int h, int flags);
 dll sdl3 function SDL_CreateRenderer(ptr window, string name);
 dll sdl3 function SDL_CreateTexture(ptr renderer, int format, int access, int w, int h);
 dll sdl3 function SDL_SetRenderVSync(ptr renderer, int vsync);
-dll sdl3 function SDL_PollEvent(ptr event);
+dll sdl3 function SDL_PollEvent(ptr event) : bool;
 dll sdl3 function SDL_LockTexture(ptr texture, ptr rect, ptr pixels, ptr pitch);
 dll sdl3 function SDL_UnlockTexture(ptr texture);
 dll sdl3 function SDL_GetTicks() : u64;
@@ -106,6 +106,16 @@ dll sdl3 function SDL_CreateProperties() : i32;
 dll sdl3 function SDL_SetNumberProperty(i32 props, string propname, int val) : bool;
 dll sdl3 function SDL_DestroyProperties(i32 props);
 dll sdl3 function SDL_GetError() : string;
+dll sdl3 function SDL_SaveBMP(ptr surface, ptr path) : bool;
+
+dll sdl3 function SDL_GL_SetAttribute(i32 attr, i32 value) : bool;
+dll sdl3 function SDL_GL_CreateContext(ptr window) : ptr;
+dll sdl3 function SDL_GL_DestroyContext(ptr context) : bool;
+dll sdl3 function SDL_GL_GetProcAddress(string name) : ptr;
+dll sdl3 function SDL_GL_SetSwapInterval(i32 interval) : bool;
+dll sdl3 function SDL_GL_SwapWindow(ptr window) : bool;
+dll sdl3 function SDL_GetWindowSizeInPixels(ptr window, ptr w, ptr h) : bool;
+
 
 class SDL_AudioSpec packed {
 	u32 format;

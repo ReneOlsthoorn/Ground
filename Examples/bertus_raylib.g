@@ -1,10 +1,8 @@
 
 // Game called Bertus. Works on Windows and Linux
 
-#template sdl3
+#template raylib
 
-#define SPRITESHEET_WIDTH 256
-#define SPRITESHEET_HEIGHT 256
 #define SPRITESHEET_ACTOR_WIDTH 32
 #define SPRITESHEET_ACTOR_HEIGHT 32
 #define SPRITESHEET_CUBE_WIDTH 64
@@ -17,14 +15,9 @@
 #define GRID_START_Y 100
 
 #include graphics_defines960x560.g
-#library sdl3 sdl3.dll SDL3
-#library sdl3_image sdl3_image.dll SDL3_image
-#library sdl3_mixer SDL3_mixer.dll SDL3_mixer
-#include bertus_helper.g
+#library raylib raylib.dll raylib
 
-u32[SCREEN_WIDTH, SCREEN_HEIGHT] pixels = null;
 int frameCount = 0;
-bool StatusRunning = true;
 int level = 1;
 int levelCompleteFramecount = 0;
 int gameOverFramecount = 0;
@@ -35,6 +28,14 @@ int SeedRandom = 12313;
 int[] jumpSimulation = [-6,-4,-2,-1,0,0,0,0,0,0,0,0,1,2,4,6] asm;  // Simulates a jump
 int[] randomBallSpread = [0,1,2,3,4,5,6,1,2,3,4,5,2,3,4,3] asm;
 int[] blockState =  [0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0] asm;  // length: 49. State of each possible block.
+// The positions of the grid:
+//  0,  1,  2,  3,  4,  5,  6
+//    7,  8,  9, 10, 11, 12
+// 14, 15, 16, 17, 18, 19, 20 
+//   21, 22, 23, 24, 25, 26
+// 28, 29, 30, 31, 32, 33, 34
+//   35, 36, 37, 38, 39, 40
+// 42, 43, 44, 45, 46, 47, 48
 int[] level1 = [3,9,10,16,17,18,22,23,24,25,29,30,31,32,33,35,36,37,38,39,40,42,43,44,45,46,47,48] asm;  // which blocks of the blockState are solid. Defines the shape of the level.
 int[] level2 = [7,9,10,12,14,15,16,18,19,20,21,22,23,24,25,26,29,30,31,32,33,36,37,38,39,43,44,45,46,47] asm;
 int[] level3 = [8,9,10,11,15,16,17,18,19,21,22,25,26,29,30,32,33,35,36,37,38,39,40,42,43,44,45,46,47,48] asm;
@@ -43,40 +44,66 @@ int* levelPtr = &level1[0];
 int levelSize = sizeof(level1) / sizeof(int);
 
 
-asm data {spritesheet_p dq 0}
-sdl3.SDL_Init(g.SDL_INIT_VIDEO | g.SDL_INIT_AUDIO);
-SDL_Surface* spritesheetSurface = sdl3_image.IMG_Load("image/Bertus.png");
-if (spritesheetSurface == null) return;
-SDL_Surface* convertedSpritesheetSurface = sdl3.SDL_ConvertSurface(spritesheetSurface, g.SDL_PIXELFORMAT_ARGB8888);
-g.[spritesheet_p] = *convertedSpritesheetSurface.pixels;
-u32[SPRITESHEET_WIDTH, SPRITESHEET_HEIGHT] spritesheet = g.[spritesheet_p];
+raylib.InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Bertus");
+raylib.SetTargetFPS(60);
+raylib.HideCursor();
+raylib.InitAudioDevice();
 
+raylib_Texture2D spritesheet = raylib.LoadTexture(GC_CurrentExeDir + "/image/Bertus.png");
+if (spritesheet.id == 0) {
+	raylib.CloseAudioDevice();
+	raylib.CloseWindow();
+	return;
+}
 
-ptr window = sdl3.SDL_CreateWindow("Bertus", SCREEN_WIDTH, SCREEN_HEIGHT, 0);
-#windows  ptr renderer = sdl3.SDL_CreateRenderer(window, "direct3d");
-#linux    ptr renderer = sdl3.SDL_CreateRenderer(window, null);
-ptr texture = sdl3.SDL_CreateTexture(renderer, g.SDL_PIXELFORMAT_ARGB8888, g.SDL_TEXTUREACCESS_STREAMING, SCREEN_WIDTH, SCREEN_HEIGHT);
-sdl3.SDL_SetRenderVSync(renderer, 1);
-sdl3.SDL_HideCursor();
+raylib_Rectangle srcRect = raylib_Rectangle(0.0f, 0.0f, 1.0f, 1.0f);
+raylib_Rectangle destRect = raylib_Rectangle(0.0f, 0.0f, 1.0f, 1.0f);
+raylib_Vector2 origin = raylib_Vector2(0.0f, 0.0f);
+
+// Draw a part of the spritesheet. The x and y are relative to the start of the grid.
+function drawSprite(int sheetX, int sheetY, int width, int height, int x, int y) {
+	srcRect.x = sheetX;
+	srcRect.y = sheetY;
+	srcRect.width = width;
+	srcRect.height = height;
+	destRect.x = GRID_START_X + x;
+	destRect.y = GRID_START_Y + y;
+	destRect.width = width;
+	destRect.height = height;
+	raylib.DrawTexturePro(spritesheet, srcRect, destRect, origin, 0.0f, COLOR_WHITE);
+}
+
+function writeText(int x, int y, string text) {
+	raylib.DrawText(text, x+2, y+2, 30, COLOR_BLACK);
+	raylib.DrawText(text, x, y, 30, 0xff80ff80);
+}
+
+// The same random numbers as SDL_rand_bits_r() gives.
+function randomBits() : int {
+	SeedRandom = (SeedRandom * 0xff1cd035) + 5;
+	return (SeedRandom >> 32) & 0x7fffffff;
+}
 
 
 // Loading sounds...
-SDL_AudioSpec wavPlayerSpec;
-WavPlayer wavJump;
-wavJump.Load("sound/sfxr/jump.wav", &wavPlayerSpec);
-WavPlayer wavFall;
-wavFall.Load("sound/sfxr/fall.wav", &wavPlayerSpec);
-WavPlayer wavHurt;
-wavHurt.Load("sound/sfxr/hurt.wav", &wavPlayerSpec);
+raylib_Wave waveJump = raylib.LoadWave(GC_CurrentExeDir + "/sound/sfxr/jump.wav");
+raylib_Sound soundJump = raylib.LoadSoundFromWave(waveJump);
+raylib.UnloadWave(waveJump);
+raylib_Wave waveFall = raylib.LoadWave(GC_CurrentExeDir + "/sound/sfxr/fall.wav");
+raylib_Sound soundFall = raylib.LoadSoundFromWave(waveFall);
+raylib.UnloadWave(waveFall);
+raylib_Wave waveHurt = raylib.LoadWave(GC_CurrentExeDir + "/sound/sfxr/hurt.wav");
+raylib_Sound soundHurt = raylib.LoadSoundFromWave(waveHurt);
+raylib.UnloadWave(waveHurt);
 
-function playJump() { wavJump.Play(); }
-function playFall() { wavFall.Play(); }
-function playHurt() { wavHurt.Play(); }
+function playJump() { raylib.PlaySound(soundJump); }
+function playFall() { raylib.PlaySound(soundFall); }
+function playHurt() { raylib.PlaySound(soundHurt); }
 
 function deleteSoundObjects() {
-	wavJump.Free();
-	wavFall.Free();
-	wavHurt.Free();
+	raylib.UnloadSound(soundJump);
+	raylib.UnloadSound(soundFall);
+	raylib.UnloadSound(soundHurt);
 }
 
 
@@ -93,11 +120,6 @@ class CubeShape {
 		this.y = theRow * 48;
 		this.x = remaining * SPRITESHEET_CUBE_WIDTH;
 		if (isOneven) { this.x = this.x + 32; }
-	}
-	function getDestinationPointer(int elementNr) : ptr {
-	    this.getXY(elementNr);
-		ptr result = ScreenPointerForXY(GRID_START_X + this.x, GRID_START_Y + this.y + 14);
-		return result;
 	}
 }
 
@@ -117,10 +139,8 @@ class Actor {
 
 	function draw() {
 		if (this.waitingTime > 0) { return; }
-		ptr dest = ScreenPointerForXY(GRID_START_X + this.x, GRID_START_Y + this.y);
-		ptr qPic = g.[spritesheet_p] + (this.image * SPRITESHEET_ACTOR_WIDTH * SCREEN_PIXELSIZE);
 		if (this.visible == true) {
-			PlotSheetSprite(qPic, dest, SPRITESHEET_ACTOR_WIDTH, SPRITESHEET_ACTOR_HEIGHT, SPRITESHEET_WIDTH);
+			drawSprite(this.image * SPRITESHEET_ACTOR_WIDTH, 0, SPRITESHEET_ACTOR_WIDTH, SPRITESHEET_ACTOR_HEIGHT, this.x, this.y);
 		}
 	}
 	function jump(newX, newY, newImage) {
@@ -131,7 +151,7 @@ class Actor {
 		this.falling = false;
 	}
 	function isHit(int otherX, int otherY) : bool {
-		return sdl3.SDL_abs(otherX-this.x) < 16 && sdl3.SDL_abs(otherY-this.y) < 16;
+		return gc.abs(otherX-this.x) < 16 && gc.abs(otherY-this.y) < 16;
 	}
 	function isArrivedAtBlock() {
 		return (this.falling == false and this.movex == 0 and this.movey == 0);
@@ -198,7 +218,7 @@ function initBertus() {
 }
 
 function getRandomLevelIndex() : int {
-	int randomValue = randomBallSpread[(sdl3.SDL_rand_bits_r(&SeedRandom) % 16)];
+	int randomValue = randomBallSpread[(randomBits() % 16)];
 	return randomValue;
 }
 
@@ -255,12 +275,11 @@ function Draw() {
 			balls[i].draw();
 	}
 
-	ptr destPtr;
 	for (i in 0..< shape.nrElements()) {
-		destPtr = shape.getDestinationPointer(i);
+		shape.getXY(i);
 		int indexForElement = shape.getIndexForElement(i);
 		int blockImage = blockState[indexForElement];
-		PlotSheetSprite(g.[spritesheet_p]+(blockImage * SPRITESHEET_CUBE_HEIGHT * SPRITESHEET_WIDTH * SCREEN_PIXELSIZE), destPtr, SPRITESHEET_CUBE_WIDTH, SPRITESHEET_CUBE_HEIGHT, SPRITESHEET_WIDTH);
+		drawSprite(0, blockImage * SPRITESHEET_CUBE_HEIGHT, SPRITESHEET_CUBE_WIDTH, SPRITESHEET_CUBE_HEIGHT, shape.x, shape.y + 14);
 	}
 
 	if (bertus.fallenOffCounter < 16) { bertus.draw(); }
@@ -294,7 +313,7 @@ function MoveElements() {
 		for (j in 0 ..< nrEnemyBalls) {
 			if (balls[j].fallenOffCounter == 0 && balls[j].x == (shape.x+16) && balls[j].y >= shape.y && balls[j].y <= shape.y+5) {
 				balls[j].arrivedAtIndex = theIndex;
-				random = sdl3.SDL_rand_bits_r(&SeedRandom);
+				random = randomBits();
 				if (random % 2 == 0) {
 					balls[j].jump(32,48,SPRITESHEET_IMAGE_BALL);
 				} else {
@@ -341,18 +360,18 @@ function MoveElements() {
 	if (allBlocksHit) {	levelCompleteFramecount = 1; }
 }
 
-function PrintTheScore() { writeText(renderer, 20.0, 30.0, "Score: " + score); }
+function PrintTheScore() { writeText(60, 90, "Score: " + score); }
 
 function LevelIsComplete() {
 	levelCompleteFramecount++;
 	if (level == 4) {
-		writeText(renderer, 60.0, 60.0, "All 4 levels completed!");
-		writeText(renderer, 100.0, 80.0, "Game finished!");
-		writeText(renderer, 100.0, 100.0, "Score is " + score);
-		writeText(renderer, 60.0, 130.0, "Press [space] to restart.");
+		writeText(180, 180, "All 4 levels completed!");
+		writeText(300, 240, "Game finished!");
+		writeText(300, 300, "Score is " + score);
+		writeText(180, 390, "Press [space] to restart.");
 	}
 	else {
-		writeText(renderer, 100.0, 70.0, "Level " + level + " complete!");
+		writeText(300, 210, "Level " + level + " complete!");
 		if (levelCompleteFramecount > 125) {
 			level++;
 			GotoLevel();
@@ -370,8 +389,8 @@ function LevelIsComplete() {
 }
 
 function GameIsOver() {
-	writeText(renderer, 100.0, 70.0, "*** Game over! ***");
-	writeText(renderer, 100.0, 90.0, "    Try again...");
+	writeText(300, 210, "*** Game over! ***");
+	writeText(300, 270, "    Try again...");
 	gameOverFramecount++;
 	if (gameOverFramecount == 2)
 		playHurt();
@@ -380,57 +399,35 @@ function GameIsOver() {
 	}
 }
 
-#include soundtracker.g
-bool soundOK = SoundtrackerInit("sound/mod/mlp magic-78.mod");
-if not (soundOK) {
-	string error = sdl3.SDL_GetError();
-	println(error);
-	return;
-}
+raylib_Music music = raylib.LoadMusicStream(GC_CurrentExeDir + "/sound/mod/mlp magic-78.mod");
+raylib.PlayMusicStream(music);
 
 // BEGIN Mainloop:
 GotoLevel();
-while (StatusRunning)
+while (!raylib.WindowShouldClose())    // window closed or Escape pressed
 {
-	while (sdl3.SDL_PollEvent(&event[SDL3_EVENT_TYPE_OFFSET])) {
-		if (*eventType == g.SDL_EVENT_QUIT)
-			StatusRunning = false;
+	raylib.UpdateMusicStream(music);
 
-		if (*eventType == g.SDL_EVENT_KEY_DOWN) {
-			if (*eventScancode == g.SDL_SCANCODE_ESCAPE)
-				StatusRunning = false;
-			if (*eventScancode == g.SDL_SCANCODE_SPACE and levelCompleteFramecount > 0 and level == 4) {
-				level = 1;
-				GotoLevel();
-			}
-		}
+	if (raylib.IsKeyDown(' ') and levelCompleteFramecount > 0 and level == 4) {
+		level = 1;
+		GotoLevel();
 	}
 
-	u8* keyState = sdl3.SDL_GetKeyboardState(null);
 	if ((bertus.movex == 0) && (bertus.movey == 0)) {
 		if (bertus.falling == false and bertus.visible == true) {
-			if (keyState[g.SDL_SCANCODE_LEFT])  { bertus.jump(-32,-48,0); score--;  playJump(); }    // naar boven links
-			if (keyState[g.SDL_SCANCODE_RIGHT]) { bertus.jump(32,48,5);   score--;  playJump(); }    // naar onder rechts
-			if (keyState[g.SDL_SCANCODE_UP])    { bertus.jump(32,-48,1);  score--;  playJump(); }    // naar boven rechts
-			if (keyState[g.SDL_SCANCODE_DOWN])  { bertus.jump(-32,48,7);  score--;  playJump(); }    // naar onder links
+			if (raylib.IsKeyDown(KEY_LEFT))  { bertus.jump(-32,-48,0); score--;  playJump(); }    // naar boven links
+			if (raylib.IsKeyDown(KEY_RIGHT)) { bertus.jump(32,48,5);   score--;  playJump(); }    // naar onder rechts
+			if (raylib.IsKeyDown(KEY_UP))    { bertus.jump(32,-48,1);  score--;  playJump(); }    // naar boven rechts
+			if (raylib.IsKeyDown(KEY_DOWN))  { bertus.jump(-32,48,7);  score--;  playJump(); }    // naar onder links
 		}
 	}
 
-	sdl3.SDL_LockTexture(texture, null, &pixels, &screenpitch);
-	g.[pixels_p] = pixels;
-	loopStartTicks = sdl3.SDL_GetTicks();
+	raylib.BeginDrawing();
+	raylib.ClearBackground(COLOR_BLACK);
 
-	GC_ClearScreenPixels(0xff000000);
 	Draw();
 	if (levelCompleteFramecount == 0 and gameOverFramecount == 0)
 		MoveElements();
-
-	int currentTicks = sdl3.SDL_GetTicks() - loopStartTicks;
-	if (currentTicks < debugBestTicks)
-		debugBestTicks = currentTicks;
-
-	sdl3.SDL_UnlockTexture(texture);
-	sdl3.SDL_RenderTexture(renderer, texture, null, null);
 
 	if (levelCompleteFramecount > 0)
 		LevelIsComplete();
@@ -439,7 +436,7 @@ while (StatusRunning)
 	else if (gameOverFramecount == 0 and levelCompleteFramecount == 0)
 		PrintTheScore();
 
-	sdl3.SDL_RenderPresent(renderer);
+	raylib.EndDrawing();
 	frameCount++;
 	if (frameCount % 60 == 0 and score > 0 and levelCompleteFramecount == 0) { score--; }
 }
@@ -447,13 +444,9 @@ while (StatusRunning)
 
 
 deleteSoundObjects();
-SoundtrackerFree();
+raylib.UnloadMusicStream(music);
+raylib.CloseAudioDevice();
 
-sdl3.SDL_ShowCursor();
-sdl3.SDL_DestroySurface(convertedSpritesheetSurface);
-sdl3.SDL_DestroySurface(spritesheetSurface);
-sdl3.SDL_DestroyTexture(texture);
-sdl3.SDL_DestroyRenderer(renderer);
-sdl3.SDL_DestroyWindow(window);
-sdl3.SDL_Quit();
-
+raylib.UnloadTexture(spritesheet);
+raylib.ShowCursor();
+raylib.CloseWindow();
