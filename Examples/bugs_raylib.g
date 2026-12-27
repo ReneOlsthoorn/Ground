@@ -13,10 +13,6 @@
 
 #define NR_BUGS 5
 
-dll raylib function LoadFileData(string fileName, ptr dataSize) : ptr;
-dll raylib function UnloadFileData(ptr data);
-dll raylib function LoadMusicStreamFromMemory(string fileType, ptr data, int dataSize) : raylib_Music;
-
 int frameCount = 0;
 string gameStatus = "intro screen";    // "intro screen", "game running", "next level", "game over"
 int nextLevelCount = 0;

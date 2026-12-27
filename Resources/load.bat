@@ -51,18 +51,6 @@ move raylib-6.2_win64_msvc16\lib\raylib.dll .
 rmdir /s /q raylib-6.2_win64_msvc16
 
 
-rem  *** libcurl-x64.dll ***  Needed for the ConnectFour example
-set THEFILE="curl-win64-mingw.zip"
-if exist %THEFILE% (
-  echo File %THEFILE% already exists. Skipping download.
-) else (
-  echo Downloading %THEFILE%...
-  curl -L -o %THEFILE% "https://curl.se/windows/dl-8.19.0_6/curl-8.19.0_6-win64-mingw.zip"
-)
-tar -xf %THEFILE%
-move curl-8.19.0_6-win64-mingw\bin\libcurl-x64.dll .
-rmdir /s /q curl-8.19.0_6-win64-mingw
-
 
 rem  *** zstd.exe decompresser ***  Needed to decompress mikmod and other MSYS2 packages
 set THEFILE="zstd-win64.zip"
@@ -75,22 +63,6 @@ if exist %THEFILE% (
 tar -xf %THEFILE%
 move zstd-v1.5.7-win64\zstd.exe .
 rmdir /s /q zstd-v1.5.7-win64
-
-
-rem  *** libmikmod-3.dll ***  Needed to play Amiga Soundtracker files
-set THEFILE="libmikmod.tar.zst"
-if exist %THEFILE% (
-  echo File %THEFILE% already exists. Skipping download.
-) else (
-  echo Downloading %THEFILE%...
-  curl -L -o %THEFILE% "https://mirror.msys2.org/mingw/mingw64/mingw-w64-x86_64-libmikmod-3.3.13-1-any.pkg.tar.zst"
-)
-zstd.exe -df %THEFILE%
-mkdir libmikmod
-tar -xf libmikmod.tar -C libmikmod
-move libmikmod\mingw64\bin\libmikmod-3.dll .
-rmdir /s /q libmikmod
-del /Q /F libmikmod.tar
 
 
 rem  *** SDL3_mixer.dll ***  Needed to play Amiga Soundtracker files
@@ -196,6 +168,7 @@ if exist %THEFILE% (
 ) else (
   echo Downloading %THEFILE%...
   curl -L -o %THEFILE% "https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-windows-x86-64-universal.zip"
+  rem linux version: https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz
 )
 tar -xf %THEFILE%
 move stockfish\stockfish-windows-x86-64-universal.exe stockfish.exe

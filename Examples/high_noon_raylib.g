@@ -22,11 +22,6 @@
 #include graphics_defines1280x720.g
 #library raylib raylib.dll raylib
 
-dll raylib function LoadFileData(string fileName, ptr dataSize) : ptr;
-dll raylib function UnloadFileData(ptr data);
-dll raylib function LoadMusicStreamFromMemory(string fileType, ptr data, int dataSize) : raylib_Music;
-
-
 // GENERIC GLOBAL VARIABLES
 
 int frameCount = 0;

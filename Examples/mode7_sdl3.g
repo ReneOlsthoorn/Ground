@@ -113,13 +113,13 @@ while (StatusRunning)
 	}
 }
 
+sdl3.SDL_DestroySurface(convertedSurface);
+sdl3.SDL_DestroySurface(surface);
+
 sdl3.SDL_DestroyTexture(texture);
 sdl3.SDL_DestroyRenderer(renderer);
 sdl3.SDL_DestroyWindow(window);
 sdl3.SDL_Quit();
-
-sdl3.SDL_DestroySurface(convertedSurface);
-sdl3.SDL_DestroySurface(surface);
 
 //string showStr = "Best innerloop time: " + debugBestTicks + "ms";
 //sdl3.SDL_ShowSimpleMessageBox(g.SDL_MESSAGEBOX_INFORMATION, "Info", showStr, null);

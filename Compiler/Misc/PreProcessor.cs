@@ -81,10 +81,6 @@ namespace GroundCompiler
                 fullPath = Path.GetFullPath(Path.Combine(currentDir, $"{fileName}"));
             if (!File.Exists(fullPath))
                 fullPath = Path.GetFullPath(Path.Combine(currentDir, $"../../Examples/{fileName}"));
-            if (!File.Exists(fullPath) && !CompilationSession.IsCurrentlyOnLinux)
-                fullPath = Path.GetFullPath(Path.Combine(currentDir, $"../../Examples_Windows/{fileName}"));
-            if (!File.Exists(fullPath) && CompilationSession.IsCurrentlyOnLinux)
-                fullPath = Path.GetFullPath(Path.Combine(currentDir, $"../../Examples_Linux/{fileName}"));
             if (!File.Exists(fullPath))
                 fullPath = Path.GetFullPath(Path.Combine(currentDir, $"../../Test/{fileName}"));
 #else

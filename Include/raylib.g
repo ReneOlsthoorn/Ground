@@ -184,6 +184,14 @@ dll raylib function ClearBackground(u32 color);
 dll raylib function DrawText(string text, int posX, int posY, int fontSize, u32 color);
 dll raylib function MeasureText(string text, int fontSize) : i32;
 dll raylib function DrawCircleV(raylib_Vector2 center, f32 radius, u32 color);
+dll raylib function LoadFileData(string fileName, ptr dataSize) : ptr;
+dll raylib function UnloadFileData(ptr data);
+dll raylib function LoadMusicStreamFromMemory(string fileType, ptr data, int dataSize) : raylib_Music;
+dll raylib function LoadImage(string fileName) : raylib_Image;
+dll raylib function UnloadImage(raylib_Image image);
+dll raylib function LoadImageColors(raylib_Image image) : ptr;
+dll raylib function UnloadImageColors(ptr colors);
+dll raylib function IsKeyReleased(int key) : bool;
 
 // Timing-related functions
 dll raylib function SetTargetFPS(int fps);  // Set target FPS (maximum)
@@ -270,3 +278,12 @@ dll raylib function UpdateMusicStream(raylib_Music music);
 dll raylib function StopMusicStream(raylib_Music music);
 
 dll raylib function TraceLog(int logLevel, string text);
+
+
+// The low-level functions of raylib (rlgl) can draw triangles with a texture.
+dll raylib function rlBegin(int mode);
+dll raylib function rlEnd();
+dll raylib function rlSetTexture(u32 id);
+dll raylib function rlColor4ub(int r, int g, int b, int a);
+dll raylib function rlTexCoord2f(f32 x, f32 y);
+dll raylib function rlVertex2f(f32 x, f32 y);

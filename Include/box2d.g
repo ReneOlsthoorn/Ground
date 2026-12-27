@@ -70,6 +70,20 @@ class b2Circle struct
 }
 
 
+/// A solid capsule can be viewed as two semicircles connected by a rectangle.
+class b2Capsule struct
+{
+	/// Local center of the first semicircle
+	b2Vec2 center1;
+
+	/// Local center of the second semicircle
+	b2Vec2 center2;
+
+	/// The radius of the semicircles
+	f32 radius;
+}
+
+
 class b2Polygon
 {
 	/// The polygon vertices
@@ -417,7 +431,15 @@ dll box2d function b2MakeBox(f32 halfWidth, f32 halfHeight) : b2Polygon;
 dll box2d function b2DefaultShapeDef() : b2ShapeDef;
 dll box2d function b2CreatePolygonShape(b2BodyId bodyId, ptr shapeDef, ptr polygon) : b2ShapeId;
 dll box2d function b2CreateCircleShape(b2BodyId bodyId, ptr shapeDef, ptr circle) : b2ShapeId;
+dll box2d function b2CreateCapsuleShape(b2BodyId bodyId, ptr shapeDef, ptr capsule) : b2ShapeId;
 dll box2d function b2World_Step(b2WorldId worldId, f32 timeStep, i32 subStepCount);
 dll box2d function b2Body_GetPosition(b2BodyId bodyId) : b2Vec2;
 dll box2d function b2Body_GetRotation(b2BodyId bodyId) : b2Rot;
+dll box2d function b2Body_SetTransform(b2BodyId bodyId, b2Vec2 position, b2Rot rotation);
+dll box2d function b2Body_SetLinearVelocity(b2BodyId bodyId, b2Vec2 linearVelocity);
+dll box2d function b2Body_SetAngularVelocity(b2BodyId bodyId, f32 angularVelocity);
+dll box2d function b2Body_ApplyLinearImpulseToCenter(b2BodyId bodyId, b2Vec2 impulse, bool wake);
+dll box2d function b2Body_Enable(b2BodyId bodyId);
+dll box2d function b2Body_Disable(b2BodyId bodyId);
+dll box2d function b2Body_IsEnabled(b2BodyId bodyId) : bool;
 dll box2d function b2Atan2(f32 y, f32 x) : f32;

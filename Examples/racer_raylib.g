@@ -4,6 +4,11 @@
 #include graphics_defines960x560.g
 #library raylib raylib.dll raylib
 
+#linux   #include clib.g
+#linux   #dllalias cruntime clib
+#windows #include msvcrt.g
+#windows #dllalias cruntime msvcrt
+
 #define MAX_PLAYER_SPEED 18.0
 #define MAX_PLAYER_SPEED_ON_CLIP 2.0
 #define ENEMY_ARRIVAL_SPEED 14.0
@@ -26,7 +31,8 @@ int trackSize = sizeof(track) / sizeof(float);
 int trackPartIndex = 0;   // where we are within the track. Each part consists of 2 values (distance and curvature).
 float trackDistance = track[trackSize-2];
 
-u32[SCREEN_WIDTH, SCREEN_HEIGHT] pixels = [] asm;   // starts as all zeros: the sky part stays transparent
+u32[SCREEN_WIDTH, SCREEN_HEIGHT] pixels = null;
+pixels = cruntime.calloc(1, SCREEN_WIDTH * SCREEN_HEIGHT * 4);
 int heightOfRoad = (SCREEN_HEIGHT / 8) * 5;
 int restHeight = (SCREEN_HEIGHT / 8) * 3;
 float space_y = 100.0;
@@ -451,3 +457,4 @@ raylib.UnloadTexture(backgroundTexture);
 raylib.UnloadTexture(roadTexture);
 raylib.ShowCursor();
 raylib.CloseWindow();
+cruntime.free(pixels);

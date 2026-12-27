@@ -107,8 +107,10 @@ ndcCube_Compare:
 }
 
 
-ptr[CUBE_SIZE] cubePointBodies = [];
-ptr[CUBE_SIZE] cubePointShapes = [];
+b2BodyId[CUBE_SIZE] cubePointBodies = [];
+b2Rot cubePointRot;    // the balls of the cube do not rotate
+cubePointRot.c = 1.0f;
+cubePointRot.s = 0.0f;
 
 
 f32[glm_VEC4] tmpVec4 = [] asm;
@@ -152,9 +154,10 @@ function RenderCube() {
 
 		//float ballSize = (0.99 - ndcCube[i*glm_VEC3+2]) * 1500.0;
 
-		cpv.x = x;
-		cpv.y = y;
-		chipmunk.cpBodySetPosition(cubePointBodies[i], cpv);
+		b2Vec2 pointPos;
+		pointPos.x = x / PIXELS_PER_METER;
+		pointPos.y = y / PIXELS_PER_METER;
+		box2d.b2Body_SetTransform(cubePointBodies[i], pointPos, cubePointRot);
 	}
 }
 

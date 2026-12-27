@@ -1,19 +1,14 @@
 
-// How to run Connect Four:
-// > Start your local Ollama. You can download Ollama at: https://ollama.com/
-// > Unzip <GroundProjectFolder>/GroundResources/misc/ConnectFour.ai.zip somewhere. Open the solution and select an available downloaded Ollama Ai-model in the sourcecode, and Run the code.
-// > In the GroundCompiler, compile and run connect4.g which will use LibCurl to communicate with the local ConnectFour.ai service.
-
 #template sdl3
 
 #include graphics_defines960x560.g
-#include msvcrt.g
-#include kernel32.g
-#library user32 user32.dll
-#library sdl3 sdl3.dll
-#library sdl3_image sdl3_image.dll
-#library sidelib GroundSideLibrary.dll
-#library libcurl libcurl-x64.dll
+#library sdl3 sdl3.dll SDL3
+#library sdl3_image sdl3_image.dll SDL3_image
+
+#linux   #include clib.g
+#linux   #dllalias cruntime clib
+#windows #include msvcrt.g
+#windows #dllalias cruntime msvcrt
 
 bool StatusRunning = true;
 int frameCount = 0;
@@ -53,56 +48,14 @@ function IsPointInCircle(float px, float py, float cx, float cy, float radius) :
 }
 
 
-// The write_data procedure is a callback for LibCurl. Because Ground doesn't generate x64 ABI functions at this moment, this must be done manual in assembly.
-asm procedures {
-write_data:
-;C function: size_t write_data(void *buffer, size_t size, size_t nmemb, void *userp);
-; rcx = buffer *
-; rdx = size
-; r8  = nmemb
-; r9  = userp
-  push	rdi
-  mov	r11, 0
-  mov	rdi, [r9]
-
-.next_block:
-  mov	r10, 0
-.next_byte:
-  mov	al, [rcx+r11]
-  mov	[rdi+r11], al
-  inc	r10
-  inc	r11
-  cmp	r10, r8
-  jne	.next_byte
-  dec	rdx
-  cmp	rdx, 0
-  jne	.next_block
-
-  mov	al, 0  ; Ensure trailing zero.
-  mov	[rdi+r11], al
-
-  lea	rax, [rdi+r11]
-  mov	[r9], rax
-
-  pop	rdi
-  mov	rax, r11
-  ret
-}
-
-
-ptr msgPtr = msvcrt.calloc(1, 50*1024);
-asm data {msgNeedle dq 0}
-int curlInitResult = libcurl.curl_global_init(CURL_GLOBAL_ALL);
-ptr curlHandle = libcurl.curl_easy_init();
-
-
 sdl3.SDL_Init(g.SDL_INIT_VIDEO);
-ptr window = sdl3.SDL_CreateWindow("Connect Four against Ai", SCREEN_WIDTH, SCREEN_HEIGHT, 0);
-ptr renderer = sdl3.SDL_CreateRenderer(window, "direct3d");
+ptr window = sdl3.SDL_CreateWindow("Connect Four", SCREEN_WIDTH, SCREEN_HEIGHT, 0);
+#windows  ptr renderer = sdl3.SDL_CreateRenderer(window, "direct3d");
+#linux    ptr renderer = sdl3.SDL_CreateRenderer(window, null);
 sdl3.SDL_SetRenderVSync(renderer, 1);
 
 ptr surface = sdl3_image.IMG_Load("image/connect4_board.png");
-if (surface == null) { user32.MessageBox(null, "The file cannot be found!", "Message", g.MB_OK); return; }
+if (surface == null) { sdl3.SDL_ShowSimpleMessageBox(g.SDL_MESSAGEBOX_ERROR, "Error", "The file cannot be found!", null); return; }
 ptr convertedSurface = sdl3.SDL_ConvertSurface(surface, g.SDL_PIXELFORMAT_ARGB8888);
 ptr texture = sdl3.SDL_CreateTexture(renderer, g.SDL_PIXELFORMAT_ARGB8888, g.SDL_TEXTUREACCESS_STREAMING, SCREEN_WIDTH, SCREEN_HEIGHT);
 
@@ -175,27 +128,144 @@ function AddPiece(int pieceX, int playerNr) {
 }
 
 
-function DoCurlThing() {
-	string theCommand = "playfield";
-	BoardToString();
+// ---- Computer opponent: a small minimax search, player 2 is the computer ----
+#define SEARCH_DEPTH 7
+#define WIN_SCORE 100000
 
-	g.[msgNeedle] = msgPtr;
-	string theUrl = "http://localhost:5138/ai/connectfour?command=" + theCommand + "&data=" + boardStr;
-	libcurl.curl_easy_setopt(curlHandle, CURLOPT_URL, theUrl);
-	libcurl.curl_easy_setopt(curlHandle, CURLOPT_WRITEFUNCTION, g.write_data);
-	libcurl.curl_easy_setopt(curlHandle, CURLOPT_WRITEDATA, g.msgNeedle);
+int[7] columnOrder = [3, 2, 4, 1, 5, 0, 6] asm;  // center first, that makes the search faster.
 
-	int success = libcurl.curl_easy_perform(curlHandle);
-
-	if (success != 0) {
-asm {
-  jmp	ExitConnect4
+// Returns the row where a new piece will land, or -1 when the column is full.
+function GetFreeRow(int column) : int {
+	for (y in 0 ..< 6) {
+		if (board[column, 5 - y] == 0)
+			return 5 - y;
+	}
+	return -1;
 }
+
+// Score of 4 cells in a line. Positive is good for the computer, negative is good for the human.
+function ScoreLine(int x, int y, int dx, int dy) : int {
+	int human = 0;
+	int computer = 0;
+	for (i in 0 ..< 4) {
+		int piece = board[x + (i*dx), y + (i*dy)];
+		if (piece == 1)
+			human++;
+		if (piece == 2)
+			computer++;
 	}
-	else {
-		byte* zetPtr = msgPtr;
-		AddPiece((zetPtr[0]-48)-1, 2);
+	if (human > 0 and computer > 0) return 0;  // nobody can use this line anymore.
+	if (computer == 4) return WIN_SCORE;
+	if (computer == 3) return 100;
+	if (computer == 2) return 10;
+	if (human == 4) return 0 - WIN_SCORE;
+	if (human == 3) return -100;
+	if (human == 2) return -10;
+	return 0;
+}
+
+// Score of the entire board. Returns exactly WIN_SCORE or -WIN_SCORE when somebody has four in a row.
+function ScoreBoard() : int {
+	int total = 0;
+	for (y in 0 ..< 6) {
+		if (board[3,y] == 2) total = total + 3;  // the center column is valuable.
+		if (board[3,y] == 1) total = total - 3;
+		for (x in 0 ..< 7) {
+			for (direction in 0 ..< 4) {
+				int dx = 1;  // horizontal
+				int dy = 0;
+				if (direction == 1) { dx = 0; dy = 1; }   // vertical
+				if (direction == 2) { dx = 1; dy = 1; }   // diagonal down
+				if (direction == 3) { dx = 1; dy = -1; }  // diagonal up
+				int endX = x + (3*dx);
+				int endY = y + (3*dy);
+				if (endX < 7 and endY >= 0 and endY < 6) {
+					int score = ScoreLine(x, y, dx, dy);
+					if (score == WIN_SCORE or score == 0 - WIN_SCORE)
+						return score;
+					total = total + score;
+				}
+			}
+		}
 	}
+	return total;
+}
+
+// The computer wants the highest score, the human wants the lowest score.
+// alpha and beta are the best scores found so far for the computer and the human.
+function Minimax(int player, int depth, int alpha, int beta) : int {
+	int score = ScoreBoard();
+	if (score == WIN_SCORE) return score + depth;  // + depth: prefer a quick win...
+	if (score == 0 - WIN_SCORE) return score - depth;  // ...and postpone a loss.
+	if (depth == 0) return score;
+
+	bool moveFound = false;
+	for (i in 0 ..< 7) {
+		int column = columnOrder[i];
+		int row = GetFreeRow(column);
+		if (row >= 0) {
+			moveFound = true;
+			board[column, row] = player;
+			score = Minimax(3 - player, depth - 1, alpha, beta);
+			board[column, row] = 0;
+
+			if (player == 2 and score > alpha) alpha = score;
+			if (player == 1 and score < beta) beta = score;
+			if (alpha >= beta) break;  // the other player will never allow this position.
+		}
+	}
+	if (!moveFound) return 0;  // the board is full: a draw.
+	if (player == 2) return alpha;
+	return beta;
+}
+
+
+function MakeOpponentMove() {
+	int score = ScoreBoard();
+	if (score == WIN_SCORE or score == 0 - WIN_SCORE)
+		return;  // the game is already over.
+
+	int bestColumn = -1;
+	int bestScore = -1000000;
+	for (i in 0 ..< 7) {
+		int column = columnOrder[i];
+		int row = GetFreeRow(column);
+		if (row >= 0) {
+			board[column, row] = 2;
+			score = Minimax(1, SEARCH_DEPTH - 1, bestScore, 1000000);
+			board[column, row] = 0;
+			if (score > bestScore) {
+				bestScore = score;
+				bestColumn = column;
+			}
+		}
+	}
+	if (bestColumn >= 0)  // -1 means that the board is full.
+		AddPiece(bestColumn, 2);
+}
+
+
+function IsBoardFull() : bool {
+	for (x in 0 ..< 7) {
+		if (board[x,0] == 0)
+			return false;
+	}
+	return true;
+}
+
+function IsGameOver() : bool {
+	int score = ScoreBoard();
+	return (score == WIN_SCORE or score == 0 - WIN_SCORE or IsBoardFull());
+}
+
+function ShowResult() {
+	int score = ScoreBoard();
+	if (score == WIN_SCORE)
+		writeText(renderer, 104.0, 4.0, "Computer wins!");
+	else if (score == 0 - WIN_SCORE)
+		writeText(renderer, 128.0, 4.0, "You win!");
+	else if (IsBoardFull())
+		writeText(renderer, 112.0, 4.0, "It's a draw!");
 }
 
 
@@ -234,25 +304,25 @@ while (StatusRunning)
 	if (mouseLeftPressed and (!pieceAdded)) {
 		int newPieceX = (mouseX - 273) / 70.5;
 		int newPieceY = (mouseY - 117) / 70.5;
-		AddPiece(newPieceX, 1);
-		pieceAdded = true;
+		if (newPieceX >= 0 and newPieceX < 7) {  // ignore a click beside the board.
+			if (GetFreeRow(newPieceX) >= 0 and (!IsGameOver())) {
+				AddPiece(newPieceX, 1);
+				pieceAdded = true;
+			}
+		}
 	}
+
+	ShowResult();
 
 	sdl3.SDL_RenderPresent(renderer);
 	frameCount++;
 
 	if (pieceAdded and (!mouseLeftPressed)) {
 		pieceAdded = false;
-		DoCurlThing();
+		MakeOpponentMove();
 	}
 
 }
-asm {
-ExitConnect4:
-}
-libcurl.curl_easy_cleanup(curlHandle);
-libcurl.curl_global_cleanup();
-msvcrt.free(msgPtr);
 
 sdl3.SDL_DestroyTexture(p1Texture);
 sdl3.SDL_DestroyTexture(p2Texture);

@@ -60,6 +60,7 @@ dll sdl3 function SDL_LoadWAV(ptr path, ptr audiospec, ptr audio_buf, u32* audio
 dll sdl3 function SDL_OpenAudioDeviceStream(int devid, ptr audiospec, ptr callback, ptr userdata) : ptr;
 dll sdl3 function SDL_ResumeAudioStreamDevice(ptr stream) : bool;
 dll sdl3 function SDL_GetAudioStreamAvailable(ptr stream) : int;
+dll sdl3 function SDL_GetAudioStreamQueued(ptr stream) : i32;
 dll sdl3 function SDL_PutAudioStreamData(ptr stream, ptr buf, int len) : bool;
 dll sdl3 function SDL_free(ptr mem);
 dll sdl3 function SDL_GetMouseState(ptr x, ptr y) : u32;  // result = mousestatemask

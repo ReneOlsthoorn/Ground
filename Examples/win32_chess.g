@@ -39,7 +39,7 @@ ptr window = sdl3.SDL_CreateWindow("Chess", SCREEN_WIDTH, SCREEN_HEIGHT, 0);
 ptr renderer = sdl3.SDL_CreateRenderer(window, "direct3d");
 sdl3.SDL_SetRenderVSync(renderer, 1);
 
-#include chess_piece.g
+#include win32_chess_piece.g
 
 //   SPECIFIC VARIABLES
 byte* movesList = msvcrt.calloc(1, MOVES_STORAGE * BYTES_PER_MOVE);
@@ -53,9 +53,9 @@ Piece endSelection;
 string gameTitle = "Chess";
 
 
-#include chess_texture.g
-#include chess_helper.g
-#include chess_thread2.g
+#include win32_chess_texture.g
+#include win32_chess_helper.g
+#include win32_chess_thread2.g
 
 
 function GoHome() {

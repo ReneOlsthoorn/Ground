@@ -48,9 +48,8 @@ g.[screencolor_p] = cruntime.calloc(1, SCREEN_TEXTSIZE);
 
 ptr fontSurface = sdl3_image.IMG_Load(SCREENFONT256FILEPATH);
 if (fontSurface == null) { sdl3.SDL_ShowSimpleMessageBox(g.SDL_MESSAGEBOX_ERROR, "Error", "The file cannot be found!", null); return; }
-
-ptr convertedSurface = sdl3.SDL_ConvertSurface(fontSurface, g.SDL_PIXELFORMAT_ARGB8888);
-SDL_Surface* psurface = convertedSurface;
+ptr convFontSurface = sdl3.SDL_ConvertSurface(fontSurface, g.SDL_PIXELFORMAT_ARGB8888);
+SDL_Surface* psurface = convFontSurface;
 u32* surfacePixels = *psurface.pixels;
 
 function ConvertFonts(u32* source, byte* fontchar256, u16* fontchar32) {
@@ -81,7 +80,7 @@ function ConvertFonts(u32* source, byte* fontchar256, u16* fontchar32) {
 ConvertFonts(surfacePixels, g.[font256_p], g.[font32_p]);
 
 sdl3.SDL_DestroySurface(fontSurface);
-sdl3.SDL_DestroySurface(convertedSurface);
+sdl3.SDL_DestroySurface(convFontSurface);
 
 
 function FreeScreenBuffers() {

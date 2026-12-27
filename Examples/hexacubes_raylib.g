@@ -8,14 +8,6 @@
 #define TEXTURE_HEIGHT 100
 #define RL_TRIANGLES 4
 
-// The low-level functions of raylib (rlgl) can draw triangles with a texture.
-dll raylib function rlBegin(int mode);
-dll raylib function rlEnd();
-dll raylib function rlSetTexture(u32 id);
-dll raylib function rlColor4ub(int r, int g, int b, int a);
-dll raylib function rlTexCoord2f(f32 x, f32 y);
-dll raylib function rlVertex2f(f32 x, f32 y);
-
 u32[TEXTURE_WIDTH, TEXTURE_HEIGHT] pixels = [] asm;
 
 raylib.InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Hexacubes");

@@ -3,26 +3,25 @@
 #template sdl3
 
 #include graphics_defines1280x720.g
-#include msvcrt.g
-#include kernel32.g
-#library user32 user32.dll
-#library sdl3 sdl3.dll
-#library sdl3_image sdl3_image.dll
-#library sidelib GroundSideLibrary.dll
-#library mikmod libmikmod-3.dll
+#library sdl3 sdl3.dll SDL3
+#library sdl3_image sdl3_image.dll SDL3_image
+#library sdl3_mixer SDL3_mixer.dll SDL3_mixer
 
-ptr thread1Handle = kernel32.GetCurrentThread();
-int oldThread1Prio = kernel32.GetThreadPriority(thread1Handle);
-kernel32.SetThreadPriority(thread1Handle, g.kernel32_THREAD_PRIORITY_TIME_CRITICAL);  // Realtime priority gives us the best chance for 60hz screenrefresh.
+#linux   #include clib.g
+#linux   #dllalias cruntime clib
+#windows #include msvcrt.g
+#windows #dllalias cruntime msvcrt
 
 asm data {texture_p dq 0}
-g.[texture_p] = sidelib.LoadImage("image/come_taste_the_stars.png");
-if (g.[texture_p] == null) { user32.MessageBox(null, "Image not found!", "Message", g.MB_OK); return; }
-sidelib.FlipRedAndGreenInImage(g.[texture_p], 1024, 1024);
+ptr surface = sdl3_image.IMG_Load("image/come_taste_the_stars.png");
+if (surface == null) { sdl3.SDL_ShowSimpleMessageBox(g.SDL_MESSAGEBOX_ERROR, "Error", "The file cannot be found!", null); return; }
+SDL_Surface* convertedSurface = sdl3.SDL_ConvertSurface(surface, g.SDL_PIXELFORMAT_ARGB8888);
+ptr surfacePixels = *convertedSurface.pixels;
+g.[texture_p] = surfacePixels;
 u32[1024,1024] ThePicture = g.[texture_p];
 
 int arraySize = SCREEN_WIDTH * SCREEN_HEIGHT * 8 * 2;
-int[] precalcValues = msvcrt.calloc(1, arraySize);
+int[] precalcValues = cruntime.calloc(1, arraySize);
 
 
 class ColorRGB {
@@ -43,7 +42,7 @@ class Vector2d {
 	}
 	function Length() : float {
 		float mult = (this.x * this.x)+(this.y * this.y);
-		float result = msvcrt.sqrt(mult);
+		float result = sdl3.SDL_sqrt(mult);
 		return result;
 	}
 }
@@ -62,15 +61,16 @@ function validRadian(float radian) : float {
 u32[512] palette = [];
 for (int i = 0; i < 512; i++) {
 	ColorRGB color;
-    color.red = 128.0 + (127.0 * msvcrt.sin(validRadian(6.283185307 * (i / 128.0))));
-    color.green = 128.0 + (127.0 * msvcrt.sin(validRadian(6.283185307 * (i / 256.0))));
-    color.blue = 128.0 + (127.0 * msvcrt.sin(validRadian(6.283185307 * (i / 512.0))));
+    color.red = 128.0 + (127.0 * sdl3.SDL_sin(validRadian(6.283185307 * (i / 128.0))));
+    color.green = 128.0 + (127.0 * sdl3.SDL_sin(validRadian(6.283185307 * (i / 256.0))));
+    color.blue = 128.0 + (127.0 * sdl3.SDL_sin(validRadian(6.283185307 * (i / 512.0))));
     palette[i] = color.ToInteger();
 }
 
 sdl3.SDL_Init(g.SDL_INIT_VIDEO);
 ptr window = sdl3.SDL_CreateWindow("Come Taste The Stars", SCREEN_WIDTH, SCREEN_HEIGHT, 0);
-ptr renderer = sdl3.SDL_CreateRenderer(window, "direct3d"); // "direct3d11" is slow with render
+#windows  ptr renderer = sdl3.SDL_CreateRenderer(window, "direct3d");
+#linux    ptr renderer = sdl3.SDL_CreateRenderer(window, null);
 ptr texture = sdl3.SDL_CreateTexture(renderer, g.SDL_PIXELFORMAT_ARGB8888, g.SDL_TEXTUREACCESS_STREAMING, SCREEN_WIDTH, SCREEN_HEIGHT);
 sdl3.SDL_SetRenderVSync(renderer, 1);
 sdl3.SDL_HideCursor();
@@ -96,7 +96,7 @@ function Precalc_loop(int y) {
 		vect.x = SCREEN_WIDTH_D2 - x;
 		float length = vect.Length();
 
-		float radAngle = msvcrt.atan2(vect.y, vect.x);
+		float radAngle = sdl3.SDL_atan2(vect.y, vect.x);
 		float anglePosition = (validRadian(radAngle) * 512.0) / 3.141592;
 
 		float distance = (100.0 * 200.0) / (( length * 0.4 ) + 20.0);
@@ -194,16 +194,21 @@ function Thread2() {
 		}
 	}
 }
-ptr thread2Handle = GC_CreateThread(Thread2);
-kernel32.SetThreadPriority(thread2Handle, g.kernel32_THREAD_PRIORITY_TIME_CRITICAL);  // Realtime priority gives us the best chance for 60hz screenrefresh.
 
-#include soundtracker_mikmod.g
-SoundtrackerInit("sound/mod/stardust memory.mod", 127);
+#windows  GC_CreateThread(Thread2);
+#linux    GC_Clone(Thread2);
+
+#include soundtracker.g
+bool soundOK = SoundtrackerInit("sound/mod/stardust memory.mod");
+if not (soundOK) {
+	string error = sdl3.SDL_GetError();
+	println(error);
+	return;
+}
 
 //frameCount = 3*888;  // speed up seeing the sun.
 while (StatusRunning)
 {
-	SoundtrackerUpdate();
 	while (sdl3.SDL_PollEvent(&event[0])) {
 		if (*eventType == g.SDL_EVENT_QUIT)
 			StatusRunning = false;
@@ -254,17 +259,17 @@ while (StatusRunning)
 
 while (thread2Busy) { }
 
+
+SoundtrackerFree();
 sdl3.SDL_ShowCursor();
 sdl3.SDL_DestroyTexture(texture);
+sdl3.SDL_DestroySurface(convertedSurface);
+sdl3.SDL_DestroySurface(surface);
 sdl3.SDL_DestroyRenderer(renderer);
 sdl3.SDL_DestroyWindow(window);
 sdl3.SDL_Quit();
-SoundtrackerFree();
 
-msvcrt.free(precalcValues);
-sidelib.FreeImage(g.[texture_p]);
-
-kernel32.SetThreadPriority(thread1Handle, oldThread1Prio);  // Priority of the thread back to the old value.
+cruntime.free(precalcValues);
 
 //string showStr = "Best innerloop time: " + debugBestTicks + "ms";
-//user32.MessageBox(null, showStr, "Message", g.MB_OK);
+//sdl3.SDL_ShowSimpleMessageBox(g.SDL_MESSAGEBOX_INFORMATION, "Message", showStr, null);

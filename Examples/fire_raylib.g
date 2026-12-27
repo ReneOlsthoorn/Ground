@@ -13,12 +13,10 @@
 
 #define nrPaletteElements 256
 
-dll raylib function LoadImage(string fileName) : raylib_Image;
-dll raylib function UnloadImage(raylib_Image image);
-
 int frameCount = 0;
 byte[SCREEN_WIDTH, SCREEN_HEIGHT] coolPixels = null;
-u32[SCREEN_WIDTH, SCREEN_HEIGHT] pixels = [] asm;
+u32[SCREEN_WIDTH, SCREEN_HEIGHT] pixels = null;
+pixels = cruntime.calloc(1, SCREEN_WIDTH * SCREEN_HEIGHT * 4);
 u32 seedRandom = 123123;
 int coolmapWidth = SCREEN_WIDTH;
 int coolmapHeight = SCREEN_HEIGHT;
@@ -241,7 +239,7 @@ raylib.CloseWindow();
 cruntime.free(coolPixels);
 cruntime.free(fireBufferOld);
 cruntime.free(fireBufferNew);
-
+cruntime.free(pixels);
 
 asm procedures {
 ASM_Fire:

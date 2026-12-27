@@ -1,5 +1,5 @@
 ﻿
-// Fireworks. Code inspiration from: https://demo-effects.sourceforge.net/
+// cpu_fireworks. Code inspiration from: https://demo-effects.sourceforge.net/
 
 #template sdl3
 
@@ -8,13 +8,13 @@
 #define NUMBER_OF_PARTICLES PARTICLES_PER_EXPLOSION*PARTICLE_PARTS
 
 #include graphics_defines1280x720.g
-#include msvcrt.g
-#include kernel32.g
-#library user32 user32.dll
-#library sdl3 sdl3.dll
-#library sdl3_image sdl3_image.dll
-#library sidelib GroundSideLibrary.dll
-#library mikmod libmikmod-3.dll
+#library sdl3 sdl3.dll SDL3
+#library sdl3_mixer SDL3_mixer.dll SDL3_mixer
+
+#linux   #include clib.g
+#linux   #dllalias cruntime clib
+#windows #include msvcrt.g
+#windows #dllalias cruntime msvcrt
 
 int frameCount = 0;
 u32[SCREEN_WIDTH * SCREEN_HEIGHT] pixels = null;
@@ -27,9 +27,6 @@ int loopStartTicks = 0;
 int debugBestTicks = 0xffff;
 int spaceCount = 0;
 
-ptr thread1Handle = kernel32.GetCurrentThread();
-int oldThread1Prio = kernel32.GetThreadPriority(thread1Handle);
-kernel32.SetThreadPriority(thread1Handle, g.kernel32_THREAD_PRIORITY_TIME_CRITICAL);  // Realtime priority gives us the best chance for 60hz screenrefresh.
 
 class ColorARGB {
     byte b;
@@ -41,6 +38,7 @@ class ColorARGB {
     }
 }
 ColorARGB[256] colors = [];
+zero(colors, 256 * 4);
 
 class Particle {
 	int xpos;
@@ -55,7 +53,7 @@ for (i in 0 ..< NUMBER_OF_PARTICLES) {
 	particles[i].dead = 1;
 }
 
-u16* fire = msvcrt.calloc(1, SCREEN_WIDTH * SCREEN_HEIGHT * sizeof(u16));
+u16* fire = cruntime.calloc(1, SCREEN_WIDTH * SCREEN_HEIGHT * sizeof(u16));
 
 function init_particle(Particle* particle, int cx, int cy)
 {
@@ -156,7 +154,8 @@ function Graphics_Update() {
 			tmpColorIndex = particles[i].colorindex;
 
 asm {
-  push	r11 r8
+  push	r11
+  push  r8
   mov	r11, [AsmPar_fire@Graphics_Update]
   mov	rax, [tmpColorIndex@Graphics_Update]
   mov	r8, [temp@Graphics_Update]
@@ -170,7 +169,8 @@ asm {
   sub	r8, GC_SCREEN_WIDTH * FIRE_ELEMENT_SIZE * 2
   mov	[r11+r8], ax
 
-  pop	r8 r11
+  pop	r8
+  pop   r11
 }
 /*
 			fire[temp] = particles[i].colorindex;
@@ -189,8 +189,11 @@ asm {
 		index = i * SCREEN_WIDTH;
 
 asm {
-FIRE_ELEMENT_SIZE = 2
-  push	rcx r11 r9 r8
+FIRE_ELEMENT_SIZE equ 2
+  push	rcx
+  push  r11
+  push  r9
+  push  r8
   mov	rcx, GC_SCREEN_WIDTH-3
   mov	r11, [AsmPar_fire@Graphics_Update]	; r11 = fire
   mov	r9, FIRE_ELEMENT_SIZE				; r9 = j
@@ -223,7 +226,10 @@ FIRE_ELEMENT_SIZE = 2
 
   add	r9, FIRE_ELEMENT_SIZE
   loop	.loopScreenWidth
-  pop	r8 r9 r11 rcx
+  pop	r8
+  pop   r9
+  pop   r11
+  pop   rcx
 }
 /*
 		for (int j = 1; j < SCREEN_WIDTH - 2; j++)
@@ -258,7 +264,12 @@ FIRE_ELEMENT_SIZE = 2
 		temp = i * SCREEN_WIDTH;
 
 asm {
-  push	rcx r12 r11 r10 r9 r8
+  push	rcx
+  push  r12
+  push  r11
+  push  r10
+  push  r9
+  push  r8
   mov	rcx, GC_SCREEN_WIDTH
   mov	r12, [AsmPar_colors@Graphics_Update]	; r12 = colors
   mov	r11, [AsmPar_fire@Graphics_Update]		; r11 = fire
@@ -277,7 +288,12 @@ asm {
 
   sub	r9, FIRE_ELEMENT_SIZE
   loop	.loopScreenWidth
-  pop	r8 r9 r10 r11 r12 rcx
+  pop	r8
+  pop	r9
+  pop	r10
+  pop	r11
+  pop	r12
+  pop	rcx
 }
 /*
 		for (j = SCREEN_WIDTH - 1; j >= 0; j--)
@@ -293,7 +309,8 @@ asm {
 
 sdl3.SDL_Init(g.SDL_INIT_VIDEO);
 ptr window = sdl3.SDL_CreateWindow("Fireworks", SCREEN_WIDTH, SCREEN_HEIGHT, 0);
-ptr renderer = sdl3.SDL_CreateRenderer(window, "direct3d"); // "direct3d11" is slow with render
+#windows  ptr renderer = sdl3.SDL_CreateRenderer(window, "direct3d");
+#linux    ptr renderer = sdl3.SDL_CreateRenderer(window, null);
 ptr texture = sdl3.SDL_CreateTexture(renderer, g.SDL_PIXELFORMAT_ARGB8888, g.SDL_TEXTUREACCESS_STREAMING, SCREEN_WIDTH, SCREEN_HEIGHT);
 sdl3.SDL_SetRenderVSync(renderer, 1);
 sdl3.SDL_HideCursor();
@@ -334,13 +351,17 @@ function RenderTexts() {
 	SpaceWrite(11057,"      Thanks for reading this far. Regards!      ");
 }
 
-#include soundtracker_mikmod.g
-SoundtrackerInit("sound/mod/tip - animotion.mod", 127);
+#include soundtracker.g
+bool soundOK = SoundtrackerInit("sound/mod/tip - animotion.mod");
+if not (soundOK) {
+	string error = sdl3.SDL_GetError();
+	println(error);
+	return;
+}
 
 Init();
 while (StatusRunning)
 {
-	SoundtrackerUpdate();
 	while (sdl3.SDL_PollEvent(&event[0])) {
 		if (*eventType == g.SDL_EVENT_QUIT)
 			StatusRunning = false;
@@ -375,16 +396,14 @@ while (StatusRunning)
 	frameCount++;
 }
 
+SoundtrackerFree();
 sdl3.SDL_ShowCursor();
 sdl3.SDL_DestroyTexture(texture);
 sdl3.SDL_DestroyRenderer(renderer);
 sdl3.SDL_DestroyWindow(window);
 sdl3.SDL_Quit();
 
-msvcrt.free(fire);
-SoundtrackerFree();
-
-kernel32.SetThreadPriority(thread1Handle, oldThread1Prio);  // Priority of the thread back to the old value.
+cruntime.free(fire);
 
 //string showStr = "Best innerloop time: " + debugBestTicks + "ms";
-//user32.MessageBox(null, showStr, "Message", g.MB_OK);
+//sdl3.SDL_ShowSimpleMessageBox(g.SDL_MESSAGEBOX_INFORMATION, "Message", showStr, null);

@@ -8,7 +8,14 @@
 #linux   #dllalias cruntime clib
 #windows #include msvcrt.g
 #windows #dllalias cruntime msvcrt
+#windows #include kernel32.g
 
+#windows ptr processHandle = kernel32.GetCurrentProcess();
+#windows int oldPriorityClass = kernel32.GetPriorityClass(processHandle);
+#windows kernel32.SetPriorityClass(processHandle, KERNEL32_HIGH_PRIORITY_CLASS);
+#windows ptr thread1Handle = kernel32.GetCurrentThread();
+#windows int oldThread1Prio = kernel32.GetThreadPriority(thread1Handle);
+#windows kernel32.SetThreadPriority(thread1Handle, g.kernel32_THREAD_PRIORITY_TIME_CRITICAL);  // Realtime priority gives us the best chance for 60hz screenrefresh.
 
 class ScrollCharacter {
     raylib_Vector2 position;
@@ -474,3 +481,6 @@ function FreeMemory() {
 	cruntime.free(fontYOffsets);
 }
 FreeMemory();
+
+#windows kernel32.SetThreadPriority(thread1Handle, oldThread1Prio);  // Priority of the thread back to the old value.
+#windows kernel32.SetPriorityClass(processHandle, oldPriorityClass);

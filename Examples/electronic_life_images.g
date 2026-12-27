@@ -10,9 +10,11 @@ sdl3.SDL_SetTextureScaleMode(waterTexture, g.SDL_SCALEMODE_NEAREST);
 sdl3.SDL_DestroySurface(waterSurface);
 
 
-u32* elBackground = sidelib.LoadImage("image/el_background.png");
-if (elBackground == null) return;
-sidelib.FlipRedAndGreenInImage(elBackground, SCREEN_WIDTH, SCREEN_HEIGHT);
+ptr bgSurface = sdl3_image.IMG_Load("image/el_background.png");
+if (bgSurface == null) { sdl3.SDL_ShowSimpleMessageBox(g.SDL_MESSAGEBOX_ERROR, "Error", "The file cannot be found!", null); return; }
+SDL_Surface* convBgSurface = sdl3.SDL_ConvertSurface(bgSurface, g.SDL_PIXELFORMAT_ARGB8888);
+ptr bgSurfacePixels = *convBgSurface.pixels;
+u32* elBackground = bgSurfacePixels;
 
 
 f32[4] smileyDestRect = [600,460, 44, 44];
@@ -46,12 +48,12 @@ sdl3.SDL_DestroySurface(ballSurface);
 
 f32[4] fontSrcRect = [0,0,40,41];
 f32[4] fontDestRect = [0,0,40,41];
-ptr fontSurface = sdl3.SDL_LoadPNG("image/thefont_rgba_outline.png");
-if (fontSurface == null) return;
-ptr ballFontTexture = sdl3.SDL_CreateTextureFromSurface(renderer, fontSurface);
+ptr ballFontSurface = sdl3.SDL_LoadPNG("image/thefont_rgba_outline.png");
+if (ballFontSurface == null) return;
+ptr ballFontTexture = sdl3.SDL_CreateTextureFromSurface(renderer, ballFontSurface);
 if (ballFontTexture == null) return;
 sdl3.SDL_SetTextureScaleMode(ballFontTexture, g.SDL_SCALEMODE_NEAREST);
-sdl3.SDL_DestroySurface(fontSurface);
+sdl3.SDL_DestroySurface(ballFontSurface);
 
 
 int* fontXOffsets = msvcrt.calloc(sizeof(int), 256);
@@ -89,5 +91,6 @@ function DestroyTextures() {
 	msvcrt.free(fontXOffsets);
 	msvcrt.free(fontYOffsets);
 
-	sidelib.FreeImage(elBackground);
+	sdl3.SDL_DestroySurface(convBgSurface);
+	sdl3.SDL_DestroySurface(bgSurface);
 }

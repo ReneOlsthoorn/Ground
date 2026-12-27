@@ -17,11 +17,6 @@
 #include graphics_defines960x560.g
 #library raylib raylib.dll raylib
 
-dll raylib function LoadFileData(string fileName, ptr dataSize) : ptr;
-dll raylib function UnloadFileData(ptr data);
-dll raylib function LoadMusicStreamFromMemory(string fileType, ptr data, int dataSize) : raylib_Music;
-
-
 int[GRID_ELEMENTS_X, GRID_ELEMENTS_Y] board = [ ] asm;
 int[128] snakeX = [] asm;
 int[128] snakeY = [] asm;

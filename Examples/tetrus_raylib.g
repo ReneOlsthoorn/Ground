@@ -15,8 +15,6 @@
 #include graphics_defines960x560.g
 #library raylib raylib.dll raylib
 
-dll raylib function IsKeyReleased(int key) : bool;
-
 //   The x,y of every point of every puzzle figure. The first 4 are the initial shape, the others are the rotated variants.
 int[32,7] figures = [
     4,1, 5,1, 4,2, 5,2,  4,1, 5,1, 4,2, 5,2,  4,1, 5,1, 4,2, 5,2,  4,1, 5,1, 4,2, 5,2,  // O

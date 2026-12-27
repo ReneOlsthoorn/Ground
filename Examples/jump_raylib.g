@@ -15,10 +15,6 @@
 #include graphics_defines960x560.g
 #library raylib raylib.dll raylib
 
-dll raylib function LoadFileData(string fileName, ptr dataSize) : ptr;
-dll raylib function UnloadFileData(ptr data);
-dll raylib function LoadMusicStreamFromMemory(string fileType, ptr data, int dataSize) : raylib_Music;
-
 int frameCount = 0;
 int score = 0;
 int[NR_PLATFORMS] platX = [] asm;

@@ -22,7 +22,8 @@ namespace GroundCompiler
                 //fileName = "bugs_raylib.g";
                 //fileName = "fire_sdl3.g";
                 //fileName = "fire_raylib.g";
-                //fileName = "game_of_life.g";
+                //fileName = "game_of_life_sdl3.g";
+                //fileName = "game_of_life_raylib.g";
                 //fileName = "gpu_circles_raylib.g";
                 //fileName = "gpu_circles_sdl3.g";
                 //fileName = "gpu_fireworks_raylib.g";
@@ -42,9 +43,12 @@ namespace GroundCompiler
                 //fileName = "3d_raylib.g";
                 //fileName = "memory_sdl3.g";
                 //fileName = "memory_raylib.g";
-                //fileName = "mode7.g";
-                //fileName = "mode7_optimized1.g";
-                //fileName = "mode7_optimized2.g";
+                //fileName = "mode7_sdl3.g";
+                //fileName = "mode7_raylib.g";
+                //fileName = "mode7_optimized1_sdl3.g";
+                //fileName = "mode7_optimized1_raylib.g";
+                //fileName = "mode7_optimized2_sdl3.g";
+                //fileName = "mode7_optimized2_raylib.g";
                 //fileName = "plasma_sdl3.g";
                 //fileName = "plasma_raylib.g";
                 //fileName = "plasma_non_colorcycling_sdl3.g";
@@ -68,25 +72,34 @@ namespace GroundCompiler
                 //fileName = "raylib_zoom.g";
                 //fileName = "snake_sdl3.g";
                 //fileName = "snake_raylib.g";
-                //fileName = "snippet_circles.g";
-                //fileName = "snippet_fern.g";
-                //fileName = "snippet_spiral.g";
-                //fileName = "snippet_squares.g";
+                //fileName = "snippet_circles_sdl3.g";
+                //fileName = "snippet_circles_raylib.g";
+                //fileName = "snippet_fern_sdl3.g";
+                //fileName = "snippet_fern_raylib.g";
+                //fileName = "snippet_spiral_sdl3.g";
+                //fileName = "snippet_spiral_raylib.g";
+                //fileName = "snippet_squares_sdl3.g";
+                //fileName = "snippet_squares_raylib.g";
                 //fileName = "sudoku.g";
                 //fileName = "tetrus_sdl3.g";
                 //fileName = "tetrus_raylib.g";
+                //fileName = "smoothscroller.g";
+                //fileName = "electronic_life.g";
+                //fileName = "connect4_sdl3.g";
+                //fileName = "cpu_fireworks_sdl3.g";
+                //fileName = "star_taste_sdl3.g";
+                //fileName = "trackerplayer.g";
+                //fileName = "win32_screengrab.g";
+                //fileName = "win32_chess.g";
                 //fileName = "unittests.g";
 
                 fullPath = Path.GetFullPath(Path.Combine(currentDir, $"../../Examples/{fileName}"));
                 if (!File.Exists(fullPath)) { fullPath = Path.GetFullPath(Path.Combine(currentDir, $"../../Test/{fileName}")); }
-                if (!File.Exists(fullPath) && session.IsCurrentlyOnWindows) { fullPath = Path.GetFullPath(Path.Combine(currentDir, $"../../Examples_Windows/{fileName}")); }
-                if (!File.Exists(fullPath) && session.IsCurrentlyOnLinux) { fullPath = Path.GetFullPath(Path.Combine(currentDir, $"../../Examples_Linux/{fileName}")); }
                 fileName = Path.GetFileNameWithoutExtension(fullPath);
 
-                //Cross Compilation (generate Linux Output on a Windows):
-                //session.CompileForLinux = true;
-                session.RunAfterCompilation = true;
+                //session.CompileForLinux = true;    // Cross Compilation (generate Linux Output on a Windows)
                 //session.WriteAST = true;
+                session.RunAfterCompilation = true;
 #else
                 Console.WriteLine("GroundCompiler. Error: provide a filename with extension .g");
                 return;

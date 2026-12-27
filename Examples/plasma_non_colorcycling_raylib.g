@@ -43,7 +43,8 @@ raylib.InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Plasma without colorcycling");
 raylib.SetTargetFPS(60);
 
 // The plasma is drawn in the pixels array, which is copied to this texture every frame.
-u32[SCREEN_WIDTH, SCREEN_HEIGHT] pixels = [] asm;
+u32[SCREEN_WIDTH, SCREEN_HEIGHT] pixels = null;
+pixels = cruntime.calloc(1, SCREEN_WIDTH * SCREEN_HEIGHT * 4);
 raylib_Image plasmaImage;
 plasmaImage.data = pixels;
 plasmaImage.width = SCREEN_WIDTH;
@@ -113,3 +114,5 @@ while (StatusRunning)
 cruntime.free(sinusTable);
 raylib.UnloadTexture(texture);
 raylib.CloseWindow();
+cruntime.free(pixels);
+
