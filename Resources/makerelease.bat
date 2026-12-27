@@ -1,6 +1,7 @@
 @echo off
 
 del /Q /F curl-win64-mingw.zip
+del /Q /F fasm2.zip
 del /Q /F libcurl-x64.dll
 del /Q /F libbox2d.tar.zst
 del /Q /F libcglm.tar.zst
@@ -11,6 +12,7 @@ del /Q /F load.bat
 del /Q /F raylib-6.2.zip
 del /Q /F SDL3_image-win32-x64.zip
 del /Q /F SDL3-win32-x64.zip
+del /Q /F sdl3-mixer.tar.zst
 del /Q /F stockfish.zip
 del /Q /F zstd.exe
 del /Q /F zstd-win64.zip
@@ -85,6 +87,6 @@ del /Q /F stockfish.exe
 goto :eof
 
 :compileExample
-GroundCompiler.exe %1.g
+GroundCompiler.exe %1
 del /Q /F %1.asm
 goto :eof
