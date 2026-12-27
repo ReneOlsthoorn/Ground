@@ -550,7 +550,7 @@ assembly.
 ### Smoothscroller
 <p align="center">
 <img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Resources/Ground_Smoothscroller.jpg?raw=true" width="500" /><br/>
-Scrolling is always good. Bouncing objects done with the Chipmunk Physics engine.</p>
+Scrolling is always good. Bouncing objects done with the Box2d Physics engine.</p>
 
 ### Jump
 <p align="center">
