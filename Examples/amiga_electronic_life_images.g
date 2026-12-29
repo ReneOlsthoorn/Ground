@@ -56,8 +56,8 @@ sdl3.SDL_SetTextureScaleMode(ballFontTexture, g.SDL_SCALEMODE_NEAREST);
 sdl3.SDL_DestroySurface(ballFontSurface);
 
 
-int* fontXOffsets = msvcrt.calloc(sizeof(int), 256);
-int* fontYOffsets = msvcrt.calloc(sizeof(int), 256);
+int* fontXOffsets = cruntime.calloc(sizeof(int), 256);
+int* fontYOffsets = cruntime.calloc(sizeof(int), 256);
 
 function setupFontOffsetsLine(string fontString, int offsetY) {
 	for (i in 0..7) {
@@ -88,8 +88,8 @@ function DestroyTextures() {
 	sdl3.SDL_DestroyTexture(smileyTexture);
 	sdl3.SDL_DestroyTexture(levelTexture);
 
-	msvcrt.free(fontXOffsets);
-	msvcrt.free(fontYOffsets);
+	cruntime.free(fontXOffsets);
+	cruntime.free(fontYOffsets);
 
 	sdl3.SDL_DestroySurface(convBgSurface);
 	sdl3.SDL_DestroySurface(bgSurface);

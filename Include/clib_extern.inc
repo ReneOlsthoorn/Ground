@@ -5,3 +5,5 @@ extern malloc
 extern calloc
 extern free
 extern tolower
+extern sqrt
+

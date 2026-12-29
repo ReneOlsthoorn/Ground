@@ -38,6 +38,14 @@ namespace GroundCompiler
             return result.ToString();
         }
 
+        public string LibraryExternIncludes()
+        {
+            StringBuilder result = new StringBuilder();
+            result.AppendLine($"  %include 'Include/clib_extern.inc'");
+            foreach (var (libraryName, dllFilename, linuxLib) in session.PreProcessor.Libraries)
+                result.AppendLine($"  %include 'Include/{libraryName}_extern.inc'");
+            return result.ToString();
+        }
 
         public string GenerateAssembly(Statement stmt)
         {
@@ -46,6 +54,7 @@ namespace GroundCompiler
 
             // Read the codetemplate
             string linuxExtension = this.session.CompileForLinux ? "_linux" : "";
+            if (this.session.CompileForNASM && !this.session.CompileForLinux) { linuxExtension = "_nasm"; }
             string tmpl = File.ReadAllText($"Templates/{this.CodeTemplateName + linuxExtension}.asm");
 
             // Fill in the blocks in the template
@@ -55,6 +64,7 @@ namespace GroundCompiler
             tmpl = tmpl.Replace(";GC_INSERTIONPOINT_DATA", string.Join("", emitter.GeneratedCode_Data));
             tmpl = tmpl.Replace(";GC_INSERTIONPOINT_LIBRARIES\r\n", LibrariesToInclude());
             tmpl = tmpl.Replace(";GC_INSERTIONPOINT_LIBRARY_API_INCLUDES\r\n", LibraryApiIncludes());
+            tmpl = tmpl.Replace(";GC_INSERTIONPOINT_LIBRARY_EXTERN_INCLUDES", LibraryExternIncludes());
             return tmpl;
         }
 
@@ -197,6 +207,10 @@ namespace GroundCompiler
 
             if (stmt.FindParentType(typeof(FunctionStatement)) is FunctionStatement  fStmt)
             {
+                // The caller expects the declared result type, so "return 1.0 / 3.0;" in a f32 function must be converted to f32.
+                if (stmt.ReturnValueNode != null && fStmt.ResultDatatype != null && IsFloatConversion(stmt.ReturnValueNode.ExprType, fStmt.ResultDatatype))
+                    EmitConversionCompatibleType(stmt.ReturnValueNode, fStmt.ResultDatatype, copyDatatypeToSource: false);
+
                 string returnLabel;
                 if (fStmt.Properties.ContainsKey("returnLabel"))
                 {
@@ -210,6 +224,19 @@ namespace GroundCompiler
                 emitter.JumpToLabel(returnLabel);
             }
             return null;
+        }
+
+
+        // True for a conversion between two number types of which at least one is a floating point.
+        private static bool IsFloatConversion(Datatype source, Datatype destination)
+        {
+            if (Datatype.IsPointerType(source) || Datatype.IsPointerType(destination))
+                return false;
+            bool sourceIsFloat = Datatype.IsFloatingPoint(source);
+            bool destinationIsFloat = Datatype.IsFloatingPoint(destination);
+            bool sourceIsNumber = sourceIsFloat || source.Contains(Datatype.TypeEnum.Integer);
+            bool destinationIsNumber = destinationIsFloat || destination.Contains(Datatype.TypeEnum.Integer);
+            return sourceIsNumber && destinationIsNumber && (sourceIsFloat || destinationIsFloat);
         }
 
 

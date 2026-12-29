@@ -4,11 +4,11 @@ global main
 %include 'Templates/part_equates.asm'
 gc_linux equ 1
 gc_windows equ 0
-%include 'Include/clib_extern.inc'
-%include 'Include/box2d_extern.inc'
 
 ; *** GENERATED EQUATES CODE ***
 ;GC_INSERTIONPOINT_EQUATES
+
+;GC_INSERTIONPOINT_LIBRARY_EXTERN_INCLUDES
 
 section .text
 default rel

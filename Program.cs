@@ -16,46 +16,32 @@ namespace GroundCompiler
             if (args.Length == 0)
             {
 #if DEBUG
-                fileName = "bertus_sdl3.g";
-                //fileName = "bertus_raylib.g";
-                //fileName = "bugs_sdl3.g";
-                //fileName = "bugs_raylib.g";
-                //fileName = "fire_sdl3.g";
-                //fileName = "fire_raylib.g";
-                //fileName = "game_of_life_sdl3.g";
-                //fileName = "game_of_life_raylib.g";
-                //fileName = "gpu_circles_raylib.g";
-                //fileName = "gpu_circles_sdl3.g";
-                //fileName = "gpu_fireworks_raylib.g";
-                //fileName = "gpu_fireworks_sdl3.g";
-                //fileName = "gpu_spiral_raylib.g";
-                //fileName = "gpu_spiral_sdl3.g";
-                //fileName = "gpu_tempotypen.g";
-                //fileName = "hexacubes_sdl3.g";
-                //fileName = "hexacubes_raylib.g";
-                //fileName = "high_noon_sdl3.g";
-                //fileName = "high_noon_raylib.g";
-                //fileName = "jump_sdl3.g";
-                //fileName = "jump_raylib.g";
-                //fileName = "box2d_tennis_sdl3.g";
-                //fileName = "box2d_tennis_raylib.g";
-                //fileName = "3d_sdl3.g";
-                //fileName = "3d_raylib.g";
-                //fileName = "memory_sdl3.g";
-                //fileName = "memory_raylib.g";
-                //fileName = "mode7_sdl3.g";
-                //fileName = "mode7_raylib.g";
-                //fileName = "mode7_optimized1_sdl3.g";
-                //fileName = "mode7_optimized1_raylib.g";
-                //fileName = "mode7_optimized2_sdl3.g";
-                //fileName = "mode7_optimized2_raylib.g";
-                //fileName = "plasma_sdl3.g";
-                //fileName = "plasma_raylib.g";
-                //fileName = "plasma_non_colorcycling_sdl3.g";
-                //fileName = "plasma_non_colorcycling_raylib.g";
-                //fileName = "racer_sdl3.g";
-                //fileName = "racer_raylib.g";
-                //fileName = "raylib_cosmic.g";
+                fileName = "bertus.g";                  //fileName = "bertus_raylib.g";
+                //fileName = "racer.g";
+                //fileName = "pinball.g";
+                //fileName = "high_noon.g";             //fileName = "high_noon_raylib.g";
+                //fileName = "jump.g";                  //fileName = "jump_raylib.g";
+                //fileName = "tempotypen.g";
+                //fileName = "bugs.g";                  //fileName = "bugs_raylib.g";
+                //fileName = "tetrus.g";                //fileName = "tetrus_raylib.g";
+                //fileName = "memory.g";                //fileName = "memory_raylib.g";
+                //fileName = "connect4.g";
+                //fileName = "game_of_life.g";
+                //fileName = "snake.g";                 //fileName = "snake_raylib.g";
+
+                //fileName = "cpu_fire.g";              //fileName = "cpu_fire_raylib.g";
+                //fileName = "cpu_fireworks.g";
+                //fileName = "cpu_plasma.g";            //fileName = "cpu_plasma_raylib.g";
+                //fileName = "cpu_plasma_ncycle.g";     //fileName = "cpu_plasma_ncycle_raylib.g";
+                //fileName = "gpu_circles.g";           //fileName = "gpu_circles_sdl3.g";
+                //fileName = "gpu_fireworks.g";         //fileName = "gpu_fireworks_sdl3.g";
+                //fileName = "gpu_spiral.g";            //fileName = "gpu_spiral_sdl3.g";
+                //fileName = "hexacubes.g";             //fileName = "hexacubes_raylib.g";
+                //fileName = "amiga_balls.g";           //fileName = "amiga_balls_raylib.g";
+                //fileName = "amiga_trackerplayer.g";
+                //fileName = "amiga_electronic_life.g";
+
+                //fileName = "star_taste.g";            // contains raylib_swirl  raylib_circleblackwhite  raylib_quantum  raylib_cosmic
                 //fileName = "raylib_cube.g";
                 //fileName = "raylib_fireball.g";
                 //fileName = "raylib_intercircles.g";
@@ -63,40 +49,34 @@ namespace GroundCompiler
                 //fileName = "raylib_loga.g";
                 //fileName = "raylib_octahedralis.g";
                 //fileName = "raylib_plasma.g";
-                //fileName = "raylib_quantum.g";
                 //fileName = "raylib_rubbercube.g";
                 //fileName = "raylib_slitscan.g";
                 //fileName = "raylib_starfall.g";
                 //fileName = "raylib_sunsprite.g";
                 //fileName = "raylib_water.g";
                 //fileName = "raylib_zoom.g";
-                //fileName = "snake_sdl3.g";
-                //fileName = "snake_raylib.g";
-                //fileName = "snippet_circles_sdl3.g";
-                //fileName = "snippet_circles_raylib.g";
-                //fileName = "snippet_fern_sdl3.g";
-                //fileName = "snippet_fern_raylib.g";
-                //fileName = "snippet_spiral_sdl3.g";
-                //fileName = "snippet_spiral_raylib.g";
-                //fileName = "snippet_squares_sdl3.g";
-                //fileName = "snippet_squares_raylib.g";
-                //fileName = "sudoku.g";
-                //fileName = "tetrus_sdl3.g";
-                //fileName = "tetrus_raylib.g";
-                //fileName = "smoothscroller.g";
-                //fileName = "electronic_life.g";
-                //fileName = "connect4_sdl3.g";
-                //fileName = "cpu_fireworks_sdl3.g";
-                //fileName = "star_taste_sdl3.g";
-                //fileName = "trackerplayer.g";
+
+                //fileName = "snippet_circles_sdl3.g";  //fileName = "snippet_circles_raylib.g";
+                //fileName = "snippet_spiral_sdl3.g";   //fileName = "snippet_spiral_raylib.g";
+                //fileName = "snippet_mode7_sdl3.g";    //fileName = "snippet_mode7_raylib.g";
+                //fileName = "snippet_mode7_o1_sdl3.g"; //fileName = "snippet_mode7_o1_raylib.g";
+                //fileName = "snippet_mode7_o2_sdl3.g"; //fileName = "snippet_mode7_o2_raylib.g";
+                //fileName = "snippet_box2d_sdl3.g";    //fileName = "snippet_box2d_raylib.g";
+                //fileName = "snippet_fern_sdl3.g";     //fileName = "snippet_fern_raylib.g";
+                //fileName = "snippet_squares_sdl3.g";  //fileName = "snippet_squares_raylib.g";
+
+                //fileName = "sudoku_solver.g";
+                //fileName = "retrovm_smoothscroller.g";
                 //fileName = "win32_screengrab.g";
                 //fileName = "win32_chess.g";
                 //fileName = "unittests.g";
+                //fileName = "tmp1.g";
 
                 fullPath = Path.GetFullPath(Path.Combine(currentDir, $"../../Examples/{fileName}"));
                 if (!File.Exists(fullPath)) { fullPath = Path.GetFullPath(Path.Combine(currentDir, $"../../Test/{fileName}")); }
                 fileName = Path.GetFileNameWithoutExtension(fullPath);
 
+                //session.CompileForNASM = true;
                 //session.CompileForLinux = true;    // Cross Compilation (generate Linux Output on a Windows)
                 //session.WriteAST = true;
                 session.RunAfterCompilation = true;
@@ -154,7 +134,7 @@ namespace GroundCompiler
                 WriteAST(theSession.AST);
             }
 
-            Console.WriteLine("*** Assemble with FASM.");
+            Console.WriteLine("*** Assemble.");
             Assemble();
 
             if (theSession.RunAfterCompilation)
@@ -189,7 +169,7 @@ namespace GroundCompiler
             {
                 if (theSession.CompileForNASM)
                 {
-                    assemblerFilename = "nasm.exe";
+                    assemblerFilename = "nasm\\nasm.exe";
                     assemblerParameters = $"-f win64 {outputAsmFilepath} -o {outputFilepath}.obj";
                 }
                 else
@@ -229,6 +209,33 @@ namespace GroundCompiler
                 p.Start();
                 p.WaitForExit();
             }
+            else if (theSession.CompileForNASM)
+            {
+                var coffModifier = new COFFModifier();
+                var sourceFile = Path.GetFullPath(Path.Combine(currentDir, $"{theSession.SourceFilename}.obj"));
+                coffModifier.ModifyFile(sourceFile);
+
+                bool isConsoleApp = theSession.PreProcessor.Template == "console";
+                HashSet<string> libsToLink = new HashSet<string>();
+                foreach (var item in theSession.PreProcessor.Libraries)
+                {
+                    if (item.Item2 != "")
+                        libsToLink.Add(item.Item2);
+                }
+                libsToLink.Add("kernel32.dll");
+                libsToLink.Add("msvcrt.dll");
+                string allLibs = string.Join(" ", libsToLink.Select(lib => $"{lib}"));
+                string processStart = $"/stacksize 1000000 /stackinit 1000000 /heapsize 1000000 /heapinit 1000000 {(isConsoleApp ? "/console " : "")}/entry main {theSession.SourceFilename}.obj {allLibs}";
+                Console.WriteLine($"golink\\golink {processStart}");
+                info = new ProcessStartInfo("golink\\golink.exe", processStart);
+                info.WorkingDirectory = currentDir;
+                p = new Process();
+                p.StartInfo = info;
+                p.Start();
+                p.WaitForExit();
+
+                //golink\\golink.exe /console /entry main tmp1.obj msvcrt.dll kernel32.dll
+            }			
         }
 
 

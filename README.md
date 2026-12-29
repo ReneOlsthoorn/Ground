@@ -54,7 +54,7 @@ function interface (FFI) like [Linux System V AMD64 abi](https://refspecs.linuxb
 [Windows x64 calling convention](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention) cannot be avoided.  
 
 ### How to run Ground on Windows
-In your `Ground` root folder you have a file named `LoadResources.bat`. Run it.  
+In your `Ground` root folder you have a file named `LoadResourcesWindows.bat`. Run it.  
 It will unzip `.\Resources\GroundResources.zip` and download the needed DLLs, like SDL3, from trusted repositories 
 like MSYS2 or Github.  
 After this is done, Run `Visual Studio 2026` and open `GroundCompiler.slnx`. Hit the Play button in Visual Studio and 
@@ -64,6 +64,7 @@ the game Bertus should compile and run.
 </p>
 
 ### How to run Ground on Linux / Manjaro
+In your `Ground` root folder you have a file named `LoadResourcesLinux.sh`. Run it.  
 Ground needs several libraries and packages. The following packages need to be installed on Manjaro:
 * sudo pacman -S nasm
 * other needed libraries are: dotnet-sdk, base-devel, sdl3_image, sdl3_mixer, raylib, box2d
@@ -534,7 +535,7 @@ linked program runs, the dynamic linker (ld.so) resolves function symbols in a s
 of a function, it stops looking and binds the call to that implementation. With the LD_PRELOAD functionality, you can put your 
 library first, so you can override all functions in a program. Handy for debugging, bad for security.  
 In linux, a functionname is just a string and to avoid several functions having the same name and therefore becoming unreachable, 
-every C library chooses a prefix in all functionnames.
+every C library chooses a prefix in all functionnames. For this reason, I won't use `NASM` on Windows.
 
 ### General future direction of Ground
 Raylib can play .xm module music, play samples at a certain pitch and has support for shaders. SDL3 is also a good library, but
@@ -547,10 +548,10 @@ So, HTML, CSS, Javascript & Typescript, WebAssemblies and WebGL seems to be the 
 A.I. will dominate programming and when it needs to generate high performance code, it will probably use C/C++ and 
 assembly.
 
-### Smoothscroller
+### RetroVM: Smoothscroller
 <p align="center">
 <img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Resources/Ground_Smoothscroller.jpg?raw=true" width="500" /><br/>
-Scrolling is always good. Bouncing objects done with the Box2d Physics engine.</p>
+Scrolling is always good. Bouncing objects done with the Box2d Physics engine. Done with the retrovm template.</p>
 
 ### Jump
 <p align="center">
@@ -562,7 +563,7 @@ Jump on the platforms. 3D starfield background.</p>
 <img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Resources/Ground_GameOfLife.gif?raw=true" width="500" /><br/>
 Watch the Game Of Life patterns blow up! The current version has 20 different patterns.</p>
 
-### The Fire example
+### The Fire example using only CPU
 <p align="center">
 <img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Resources/Ground_Fire.gif?raw=true" width="500" /><br/>
 The retro PC demo effect.</p>
@@ -577,7 +578,7 @@ Try to beat the 4 levels!</p>
 <img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Resources/Ground_Snake.gif?raw=true" width="498" /><br/>
 Feed the snake 100 meals.</p>
 
-### The Plasma example with no colorcycling
+### The Plasma example with no colorcycling on CPU
 <p align="center">
 <img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Resources/Ground_plasma_non_colorcycling.gif?raw=true" width="500" /><br/>
 Smoother than an Amiga 500 Copper plasma.</p>
@@ -587,7 +588,7 @@ Smoother than an Amiga 500 Copper plasma.</p>
 <img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Resources/Ground_Tetrus.gif?raw=true" width="500" /><br/>
 Solve 30 lines to complete.</p>
 
-### Mode 7
+### Mode 7 using CPU
 <p align="center">
 <img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Resources/Ground_Mode7.png?raw=true" width="500" /><br/>
 125 codelines that visually prove that depth is a division.
@@ -603,7 +604,7 @@ Motor racing game. Avoid the other motor racers.</p>
 <img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Resources/Ground_Bugs.gif?raw=true" width="500" /><br/>
 Let the bugs eat eachother and don't let any escape!</p>
 
-### Connect Four
+### Connect 4
 <p align="center">
 <img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Resources/Ground_Connect4.jpg?raw=true" width="500" /><br/>
 Play Connect 4.</p>
@@ -624,17 +625,17 @@ A proper shootout at High Noon in Videopac G7000 retro style.</p>
 <img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Resources/Ground_Memory.gif?raw=true" width="400" /><br/>
 Can you beat 7 levels of classic memory?</p>
 
-### Fireworks
+### Fireworks using CPU
 <p align="center">
 <img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Resources/Ground_Fireworks.gif?raw=true" width="500" /><br/>
 How can a Firework show promote x86-64 assembly?</p>
 
-### 3D
+### Amiga balls and Tracker
 <p align="center">
 <img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Resources/Ground_3D.gif?raw=true" width="500" /><br/>
-Rotating 3D object. Matrix calculations done with CGLM.</p>
+Rotating Balls object. Matrix calculations done with CGLM.</p>
 
-### Electronic Life 2026
+### Amiga Electronic Life 2026
 <p align="center">
 <img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Resources/Ground_Electronic_Life.gif?raw=true" width="500" /><br/>
 Electronic Life is back after 36 years!</p>
@@ -697,15 +698,16 @@ Tempo Typen</p>
 2025.09: Jump game, Bugs game, ConnectFour (Vier-op-een-rij) and Chess using `StockFish` added.  
 2025.10: High Noon game.  
 2025.11: Memory game.  
-2025.12: Fireworks demo. 3D demo.  
+2025.12: Fireworks demo. Amiga Balls demo.  
 2026.01: Electronic Life 2026.  
 2026.02: Circles effect, Spiral effect and Hexacubes effect added.  
 2026.04: Reference counting memorymanager removed. `Raylib 6.0` template added.  
 2026.05: Several `GLSL` examples added. f32 literals added.  
-2026.06: Support for nested properties and automatic dereferencing of pointer related code. Tempo Typen added.  
+2026.06: Support for nested properties and automatic dereferencing of pointer related code. Tempotypen game added.  
 2026.08: Support for `Linux` added. Started implementation of the `System V AMD64 ABI`.  
 2026.09: Problems with Soloud(crashes) and Mikmod(very slow) on Linux. Now using SDL3_mixer for playing a mod. Some examples made working for Linux (`Manjaro` in my case).  
 2026.10: Continued to work on the `System V AMD64 ABI`. Move to `NASM` for Linux. Removed Soloud.  
 2026.11: Upgraded Windows assembler to `FASM 2`. Refactored FunctionCall. New keyword: `volatile`. Use it to prevent the optimizer from removing your variable.  
-2026.12: Peephole optimizations added. The results are great! Also replaced Chipmunk with Box2d due to a freeze issue with the MSYS2 and Linux Chipmunk DLLs.  
+2026.12: Peephole optimizations added. The results are great! Replaced Chipmunk with Box2d due to a freeze issue with the MSYS2 and Linux Chipmunk DLLs.  
 2026.12: A.I. landed on the Ground. Many examples converted to raylib with it. I never got a shader to work in SDL3, but A.I. could do it. Great! Now using Libxmp to get the mod pattern position.  
+2026.12: Pinball added.

@@ -207,6 +207,7 @@ dll raylib function SetShaderValueTexture(raylib_Shader shader, int locIndex, ra
 dll raylib function BeginShaderMode(raylib_Shader shader);
 dll raylib function EndShaderMode();
 dll raylib function DrawRectangle(int posX, int posY, int width, int height, u32 color);
+dll raylib function DrawTriangle(raylib_Vector2 v1, raylib_Vector2 v2, raylib_Vector2 v3, u32 color);
 dll raylib function UnloadShader(raylib_Shader shader);
 dll raylib function IsShaderValid(raylib_Shader shader) : bool;
 
@@ -278,7 +279,6 @@ dll raylib function UpdateMusicStream(raylib_Music music);
 dll raylib function StopMusicStream(raylib_Music music);
 
 dll raylib function TraceLog(int logLevel, string text);
-
 
 // The low-level functions of raylib (rlgl) can draw triangles with a texture.
 dll raylib function rlBegin(int mode);

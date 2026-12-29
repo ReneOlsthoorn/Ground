@@ -65,12 +65,12 @@ sdl3.SDL_SetRenderDrawColor(renderer, 0xff, 0xff, 0xff, 0xff);
 sdl3.SDL_SetRenderScale(renderer, 1.0, 1.0);
 
 
-#include electronic_life_images.g
+#include amiga_electronic_life_images.g
 
 #define SCREENFONT256FILEPATH "image/charset_protracker_16x16.png"
 #include screen.g
 
-#include electronic_life_3d.g
+#include amiga_electronic_life_3d.g
 
 
 /*   COPY THE BACKGROUND TO THE PIXEL TEXTURE   */

@@ -84,15 +84,14 @@ glm.glmc_mat4_mulN(matrixArray, 3, mvp);
 asm procedures {
 ndcCube_Compare:
 ; rcx = ptr to element 1 (element is vec3) , rdx = pointer to element 2
-  xor	eax, eax
-  mov	eax, dword [rcx+8]	; retrieve the f32 Z in vec3
-  sub	rsp, 8
-  mov	[rsp], eax
-  movss	xmm0, dword [rsp]
-  mov	eax, dword [rdx+8]
-  mov	[rsp], eax
-  movss	xmm1, dword [rsp]
-  add	rsp, 8
+  mov   r8, gc_linux
+  test  r8, r8
+  jz    .argsReady
+  mov   rcx, rdi
+  mov   rdx, rsi
+.argsReady:
+  movss xmm0, dword [rcx+8]
+  movss xmm1, dword [rdx+8]
   ucomiss xmm0, xmm1		; compare the two z f32's.
   jb    .exitLess
   ja    .exitGreater

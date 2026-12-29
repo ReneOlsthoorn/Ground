@@ -1,10 +1,12 @@
-format pe64 GUI 5.0
-entry start
+format PE64 NX GUI 6.0
+entry main
 stack 80000h, 80000h
 
 include 'fasm2/include/win64a.inc'
 include 'Include/sdl3_fasm.inc'
 include 'Templates/part_equates.asm'
+gc_linux equ 0
+gc_windows equ 1
 
 SCREEN_WIDTH=960			; Screen width is less than the textcolumns * 16, because of the extra column for scrolling
 SCREEN_HEIGHT=560
@@ -29,29 +31,16 @@ PIXEL4_BITMAP = 3
 ;GC_INSERTIONPOINT_EQUATES
 
 section '.text' code readable executable
-start:
+main:
   push	rbp
   mov	rbp, rsp
   mov   [main_rbp], rbp
-
-  mov   rcx, STD_OUTPUT_HANDLE
-  sub   rsp, 0x20
-  call  [kernel32_GetStdHandle]
-  add   rsp, 0x20
-  mov	[GetStdHandle_outputhandle], rax
-
-  mov   rcx, STD_INPUT_HANDLE
-  sub   rsp, 0x20
-  call  [kernel32_GetStdHandle]
-  add   rsp, 0x20
-  mov	[GetStdHandle_inputhandle], rax
 
   sub   rsp, 0x20
   call  [kernel32_GetProcessHeap]
   add   rsp, 0x20
   mov	[processHeapHandle], rax
 
-; Set the CurrentExeDir as FixedString at position 0 (zero).
   xor   rcx, rcx                    ; hModule = NULL
   mov   rdx, currentExeDirChars     ; lpFilename
   mov   r8, 256                     ; nSize
@@ -90,11 +79,14 @@ assert_exitpoint:
   ret
 
 
-
 ; *** GENERATED PROCEDURES (GROUND FUNCTIONS AND CLASSES) ***
 ;GC_INSERTIONPOINT_PROCEDURES
 ; *** END PROCEDURES ***
 
+
+include 'Templates/part_string.asm'
+include 'Templates/part_utils.asm'
+include 'Templates/part_hardcoded_library.asm'
 
 
 PrintScreenString:
@@ -218,24 +210,19 @@ CalculateNextCursorPosition:
   pop	r15
   ret
 
-
-ReadChar:
-  push	rbp             ; fastcall 16-byte stack alignment
-  sub   rsp, 0x30
-  mov   rcx, [GetStdHandle_inputhandle] ; hFile
-  lea	rdx, [tmpCharSpace]
-  mov   r8, 1                           ; nNumberOfBytesToRead
-  lea   r9, [ResultBytesRead]           ; lpNumberOfBytesRead
-  mov   qword [rsp+0x20], 0             ; lpOverlapped = NULL
-  call  [kernel32_ReadFile]
-  add   rsp, 0x30
-  pop	rbp
-  ret
-
-
-include 'Templates\part_string.asm'
-include 'Templates\part_utils.asm'
-include 'Templates\part_hardcoded_library.asm'
+;
+;ReadChar:
+;  push	rbp             ; fastcall 16-byte stack alignment
+;  sub   rsp, 0x30
+;  mov   rcx, [GetStdHandle_inputhandle] ; hFile
+;  lea	rdx, [tmpCharSpace]
+;  mov   r8, 1                           ; nNumberOfBytesToRead
+;  lea   r9, [ResultBytesRead]           ; lpNumberOfBytesRead
+;  mov   qword [rsp+0x20], 0             ; lpOverlapped = NULL
+;  call  [kernel32_ReadFile]
+;  add   rsp, 0x30
+;  pop	rbp
+;  ret
 
 
 DrawAllCRTLines:
@@ -592,11 +579,11 @@ _f_PlotSprite:
   mov	rdi, rdx
   mov	r10d, r8d
   shl	r10d, 2
-  mov	rdx, SCREEN_WIDTH
+  mov	rdx, GC_SCREEN_WIDTH
   shl	edx, 2
 .newLine:
   mov	ecx, 0
-.tmp7:
+.tmp:
   mov	eax, [rsi+rcx*4]
   cmp	eax, 0h
   je	.skip
@@ -607,7 +594,7 @@ _f_PlotSprite:
 .skip:
   add	ecx, 1
   cmp	ecx, r8d
-  jnz	.tmp7
+  jnz	.tmp
   add	rsi, r10
   add	rdi, rdx
   dec	r9d
@@ -653,11 +640,11 @@ _f_PlotSheetSprite:
   mov	rdi, rdx
   mov	r10d, r8d
   shl	r10d, 2
-  mov	rdx, SCREEN_WIDTH
+  mov	rdx, GC_SCREEN_WIDTH
   shl	edx, 2
 .newLine:
   mov	ecx, 0
-.tmp9:
+.tmp2:
   mov	eax, [rsi+rcx*4]
   cmp	eax, 0h
   je	.skip
@@ -668,7 +655,7 @@ _f_PlotSheetSprite:
 .skip:
   add	ecx, 1
   cmp	ecx, r8d
-  jnz	.tmp9
+  jnz	.tmp2
   add	rsi, r13
   add	rdi, rdx
   dec	r9d
@@ -684,6 +671,22 @@ _f_PlotSheetSprite:
   retn  G_STACKSPACE_5_PARAM
 
 
+color@_f_GC_ClearScreenPixels equ rbp+G_PARAMETER1
+_f_GC_ClearScreenPixels:
+  push  rbp
+  mov   rbp, rsp
+  mov	rcx, GC_SCREEN_WIDTH * GC_SCREEN_HEIGHT
+  mov	rdx, [pixels_p]
+  mov	rax, qword [color@_f_GC_ClearScreenPixels]
+  push	rdi
+  mov	rdi, rdx
+  cld
+  rep	stosd
+  pop   rdi
+  mov   rsp, rbp
+  pop   rbp
+  retn  G_STACKSPACE_1_PARAM
+
 
 section '.idata' import data readable writeable
   library kernel32,'kernel32.dll', \
@@ -691,10 +694,9 @@ section '.idata' import data readable writeable
           msvcrt, 'msvcrt.dll'
 
 
-  include 'Include\kernel32_api.inc'
-  include 'Include\msvcrt_api.inc'
+  include 'Include/kernel32_api.inc'
+  include 'Include/msvcrt_api.inc'
 ;GC_INSERTIONPOINT_LIBRARY_API_INCLUDES
-
 
 
 section '.data' data readable writeable
@@ -704,15 +706,15 @@ Negation_XMM32          db 0,0,0,80h,0,0,0,0
                         db 0,0,0,80h,0,0,0,0
 main_rbp                dq 0
 processHeapHandle		dq 0
-GetStdHandle_outputhandle dq 0
-GetStdHandle_inputhandle  dq 0
 currentExeDirChars      db 256 dup(0)
-tmpCharSpace            db 256 dup(0)
+tmpCharSpace            db 256 dup(0)	; needed for some hardcoded_library functions
 
 align 8
-
 ResultBytesWritten      dq 0
 ResultBytesRead         dq 0
+LockObject64            dq 0
+pixels_p				dq 0
+
 scanf_int_result        dq 0
 scanf_int_read          db '%d',0
 scanf_string_read       db '%s',0
@@ -723,9 +725,8 @@ bool_false_tostring     db 'false',0
 carriage_return_bytes	db 13,10,0
 assert_errormessage	    db 13,10,'*** ASSERT ERROR ***',13,10,13,10,0
 
-align 8
+align 16
 
-pixels_p			dq 0
 next_copperline		dq 0
 user_copper_p		dq 0
 screentext1_p		dq 0
@@ -802,7 +803,7 @@ colorpalette256	dd 0xff000000	; #000000  First 16 colors are C-64 colors.
 	dd 0xff664488,	0xff8855aa,	0xff9966bb,	0xffaa77cc,	0xff550055,	0xff770088,	0xff9922aa,	0xffcc44dd
 	dd 0xffff66ff,	0xffff99ff,	0xffffbbff,	0xffffddff,	0xffffffff,	0x00000000,	0xff000000, 0xffffffff
 
-align 8
+align 16
 
 ; *** GENERATED DATA ***
 ;GC_INSERTIONPOINT_DATA

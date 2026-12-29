@@ -71,12 +71,12 @@ if exist %THEFILE% (
   echo File %THEFILE% already exists. Skipping download.
 ) else (
   echo Downloading %THEFILE%...
-  curl -L -o %THEFILE% "https://mirror.msys2.org/mingw/mingw64/mingw-w64-x86_64-sdl3-mixer-3.2.4-1-any.pkg.tar.zst"
+  curl -L -o %THEFILE% "https://mirror.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-sdl3-mixer-3.2.6-1-any.pkg.tar.zst"
 )
 zstd.exe -df %THEFILE%
 mkdir sdl3-mixer
 tar -xf sdl3-mixer.tar -C sdl3-mixer
-move sdl3-mixer\mingw64\bin\SDL3_mixer.dll .
+move sdl3-mixer\ucrt64\bin\SDL3_mixer.dll .
 rmdir /s /q sdl3-mixer
 del /Q /F sdl3-mixer.tar
 
@@ -87,12 +87,12 @@ if exist %THEFILE% (
   echo File %THEFILE% already exists. Skipping download.
 ) else (
   echo Downloading %THEFILE%...
-  curl -L -o %THEFILE% "https://mirror.msys2.org/mingw/mingw64/mingw-w64-x86_64-libxmp-4.7.4-1-any.pkg.tar.zst"
+  curl -L -o %THEFILE% "https://mirror.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libxmp-4.7.4-1-any.pkg.tar.zst"
 )
 zstd.exe -df %THEFILE%
 mkdir libxmp
 tar -xf libxmp.tar -C libxmp
-move libxmp\mingw64\bin\libxmp.dll .
+move libxmp\ucrt64\bin\libxmp.dll .
 rmdir /s /q libxmp
 del /Q /F libxmp.tar
 
@@ -103,12 +103,12 @@ if exist %THEFILE% (
   echo File %THEFILE% already exists. Skipping download.
 ) else (
   echo Downloading %THEFILE%...
-  curl -L -o %THEFILE% "https://mirror.msys2.org/mingw/mingw64/mingw-w64-x86_64-cglm-0.9.6-1-any.pkg.tar.zst"
+  curl -L -o %THEFILE% "https://mirror.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-cglm-0.9.7-1-any.pkg.tar.zst"
 )
 zstd.exe -df %THEFILE%
 mkdir libcglm
 tar -xf libcglm.tar -C libcglm
-move libcglm\mingw64\bin\libcglm-0.dll .
+move libcglm\ucrt64\bin\libcglm-0.dll .
 rmdir /s /q libcglm
 del /Q /F libcglm.tar
 
@@ -135,12 +135,12 @@ if exist %THEFILE% (
   echo File %THEFILE% already exists. Skipping download.
 ) else (
   echo Downloading %THEFILE%...
-  curl -L -o %THEFILE% "https://mirror.msys2.org/mingw/mingw64/mingw-w64-x86_64-libgcc-16.2.0-7-any.pkg.tar.zst"
+  curl -L -o %THEFILE% "https://mirror.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libgcc-16.2.0-9-any.pkg.tar.zst"
 )
 zstd.exe -df %THEFILE%
 mkdir libgcc
 tar -xf libgcc.tar -C libgcc
-move libgcc\mingw64\bin\libgcc_s_seh-1.dll .
+move libgcc\ucrt64\bin\libgcc_s_seh-1.dll .
 rmdir /s /q libgcc
 del /Q /F libgcc.tar
 
@@ -151,12 +151,12 @@ if exist %THEFILE% (
   echo File %THEFILE% already exists. Skipping download.
 ) else (
   echo Downloading %THEFILE%...
-  curl -L -o %THEFILE% "https://mirror.msys2.org/mingw/mingw64/mingw-w64-x86_64-libwinpthread-14.0.0.r598.ge3d18511f-1-any.pkg.tar.zst"
+  curl -L -o %THEFILE% "https://mirror.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libwinpthread-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst"
 )
 zstd.exe -df %THEFILE%
 mkdir libwinpthread
 tar -xf libwinpthread.tar -C libwinpthread
-move libwinpthread\mingw64\bin\libwinpthread-1.dll .
+move libwinpthread\ucrt64\bin\libwinpthread-1.dll .
 rmdir /s /q libwinpthread
 del /Q /F libwinpthread.tar
 

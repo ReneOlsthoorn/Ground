@@ -148,7 +148,9 @@ for (i = 0; i < g.GC_Screen_TextSize; i++) {
 
 // this moves the screentext 1 position to the left
 function MoveScreenline(int lineNr) asm {
-  push  r15 rsi rdi
+  push  r15
+  push  rsi
+  push  rdi
   mov	r8, [screentext1_p]
   mov   rax, [lineNr@MoveScreenline]
   mov   rcx, GC_Screen_TextColumns
@@ -160,7 +162,9 @@ function MoveScreenline(int lineNr) asm {
   mov	rcx, GC_Screen_TextColumns-1
   cld
   rep movsb
-  pop   rdi rsi r15
+  pop   rdi
+  pop   rsi
+  pop   r15
 }
 
 // this rotates the special 0x8f character
@@ -199,9 +203,10 @@ function Thread2() {
 		}
 	}
 }
-ptr thread2Handle = GC_CreateThread(Thread2);
-kernel32.SetThreadPriority(thread2Handle, g.kernel32_THREAD_PRIORITY_TIME_CRITICAL);  // Realtime priority gives us the best chance for 60hz screenrefresh.
 
+#windows ptr thread2Handle = GC_CreateThread(Thread2);
+#windows kernel32.SetThreadPriority(thread2Handle, g.kernel32_THREAD_PRIORITY_TIME_CRITICAL);  // Realtime priority gives us the best chance for 60hz screenrefresh.
+#linux   GC_Clone(Thread2);
 
 function GC_Copper(int line) {
     if (line == 0) {

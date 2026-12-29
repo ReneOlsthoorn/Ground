@@ -9,13 +9,7 @@ gc_windows equ 0
 ; *** GENERATED EQUATES CODE ***
 ;GC_INSERTIONPOINT_EQUATES
 
-%include 'Include/sdl3_extern.inc'
-%include 'Include/sdl3_image_extern.inc'
-%include 'Include/sdl3_mixer_extern.inc'
-%include 'Include/clib_extern.inc'
-%include 'Include/box2d_extern.inc'
-%include 'Include/glm_extern.inc'
-%include 'Include/xmp_extern.inc'
+;GC_INSERTIONPOINT_LIBRARY_EXTERN_INCLUDES
 
 section .text
 default rel

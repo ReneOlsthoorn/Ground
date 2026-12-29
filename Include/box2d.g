@@ -420,6 +420,15 @@ class b2ShapeDef
 	i32 _filler2;
 }
 
+// Functions of the libraries that are not declared in box2d.g and raylib.g
+class b2Segment {
+	b2Vec2 point1;
+	b2Vec2 point2;
+}
+class b2Hull {
+	b2Vec2[B2_MAX_POLYGON_VERTICES] points;
+	i32 count;
+}
 
 dll box2d function b2DefaultWorldDef() : b2WorldDef;
 dll box2d function b2CreateWorld(ptr worldDef) : b2WorldId;
@@ -443,3 +452,7 @@ dll box2d function b2Body_Enable(b2BodyId bodyId);
 dll box2d function b2Body_Disable(b2BodyId bodyId);
 dll box2d function b2Body_IsEnabled(b2BodyId bodyId) : bool;
 dll box2d function b2Atan2(f32 y, f32 x) : f32;
+dll box2d function b2CreateSegmentShape(b2BodyId bodyId, ptr shapeDef, ptr segment) : b2ShapeId;
+dll box2d function b2ComputeHull(ptr points, i32 count) : b2Hull;
+dll box2d function b2MakePolygon(ptr hull, f32 radius) : b2Polygon;
+dll box2d function b2Body_GetLinearVelocity(b2BodyId bodyId) : b2Vec2;
