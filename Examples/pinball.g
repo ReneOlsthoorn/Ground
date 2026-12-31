@@ -4,6 +4,7 @@
 // Left Shift    : left flipper    (cursor left also works)
 // Right Shift   : right flipper   (cursor right also works)
 // Space         : hold to pull the plunger, release to launch the ball. Starts a new game after game over.
+//                 During the game: bump the machine, so the ball shoots up.
 // Escape        : quit
 //
 // All positions in this file are pixels of the background image pinball_machine960y.png, with y going down.
@@ -28,6 +29,8 @@
 #define DRAIN_Y 818.0
 #define MAX_BONUS 4
 #define SAVE_SECONDS 12
+#define BUMP_SPEED 18.0
+#define BUMP_WAIT_FRAMES 60
 
 // The two flippers. The right one is the mirror image of the left one.
 #define FLIPPER_Y 719.0
@@ -409,6 +412,7 @@ bool specialLit = false;     // the 10X at the kicker plate
 int saveFrames = 0;          // SHOOT AGAIN is lit: a lost ball is given back
 int kickWait = 0;            // physics steps before the next kick can happen
 int stuckSteps = 0;
+int bumpWait = 0;            // frames before the machine can be bumped again
 float plunger = 0.0;         // 0.0 is released, 1.0 is completely pulled
 int frameCount = 0;
 int messageFrames = 0;
@@ -901,6 +905,18 @@ function drawPlunger() {
 // The main loop
 // ---------------------------------------------------------------------------------------------
 
+// Bump the machine: the ball shoots up and gets a small random push to the side.
+function bumpMachine() {
+	b2Vec2 velocity = box2d.b2Body_GetLinearVelocity(ball);
+	float speedX = velocity.x;
+	float speedY = velocity.y;
+	if (speedY < 0.0) speedY = 0.0;
+	speedX = speedX + (raylib.GetRandomValue(0, 40) / 10.0) - 2.0;
+	setBallVelocity(speedX, speedY + BUMP_SPEED);
+	bumpWait = BUMP_WAIT_FRAMES;
+	raylib.PlaySound(soundSling);
+}
+
 function handleKeys() {
 	bool leftBefore = leftPressed;
 	bool rightBefore = rightPressed;
@@ -914,6 +930,11 @@ function handleKeys() {
 			startGame();
 		return;
 	}
+
+	if (bumpWait > 0)
+		bumpWait--;
+	if (inPlay and bumpWait == 0 and raylib.IsKeyPressed(KEY_SPACE))
+		bumpMachine();
 
 	bool ballOnPlunger = !inPlay and ballY > 790.0 and ballSpeed < 0.5;
 	if (ballOnPlunger and raylib.IsKeyDown(KEY_SPACE)) {

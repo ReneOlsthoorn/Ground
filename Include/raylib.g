@@ -4,6 +4,8 @@
 #define COLOR_WHITE 0xffffffff
 #define COLOR_RAYWHITE 0xfff5f5f5
 #define COLOR_LIGHTGRAY 0xffc8c8c8
+#define COLOR_GREEN 0xff30e400
+#define COLOR_RED 0xff3729e6
 #define SHADER_UNIFORM_FLOAT 0
 #define SHADER_UNIFORM_VEC2 1
 #define SHADER_UNIFORM_VEC3 2
@@ -70,10 +72,80 @@
 #define MOUSE_BUTTON_RIGHT  1
 #define MOUSE_BUTTON_MIDDLE 2
 
+#define CAMERA_PERSPECTIVE   0
+#define CAMERA_ORTHOGRAPHIC  1
+
+#define CAMERA_CUSTOM        0  // UpdateCamera() does nothing
+#define CAMERA_FREE          1
+#define CAMERA_ORBITAL       2
+#define CAMERA_FIRST_PERSON  3
+#define CAMERA_THIRD_PERSON  4
+
+#define MATERIAL_MAP_DIFFUSE 0  // Same as MATERIAL_MAP_ALBEDO
+
 
 class raylib_Vector2 struct {
 	f32 x;
 	f32 y;
+}
+
+
+class raylib_Vector3 struct {
+	f32 x;
+	f32 y;
+	f32 z;
+}
+
+
+class raylib_Camera3D {
+    f32 position_x;         // Camera position
+    f32 position_y;
+    f32 position_z;
+    f32 target_x;           // Camera target it looks-at
+    f32 target_y;
+    f32 target_z;
+    f32 up_x;               // Camera up vector (rotation over its axis)
+    f32 up_y;
+    f32 up_z;
+    f32 fovy;               // Camera field-of-view aperture in Y (degrees) in perspective
+    i32 projection;         // CAMERA_PERSPECTIVE or CAMERA_ORTHOGRAPHIC
+}
+
+
+// Layout of raylib 6.x
+class raylib_Mesh {
+    i32 vertexCount;        // Number of vertices stored in arrays
+    i32 triangleCount;      // Number of triangles stored (indexed or not)
+    ptr vertices;           // Vertex position (XYZ - 3 components per vertex)
+    ptr texcoords;          // Vertex texture coordinates (UV - 2 components per vertex)
+    ptr texcoords2;         // Vertex texture second coordinates
+    ptr normals;            // Vertex normals (XYZ - 3 components per vertex)
+    ptr tangents;           // Vertex tangents (XYZW - 4 components per vertex)
+    ptr colors;             // Vertex colors (RGBA - 4 components per vertex)
+    ptr indices;            // Vertex indices (in case vertex data comes indexed)
+    i32 boneCount;          // Number of bones
+    ptr boneIndices;        // Vertex bone indices
+    ptr boneWeights;        // Vertex bone weight
+    ptr animVertices;       // Animated vertex positions
+    ptr animNormals;        // Animated normals
+    u32 vaoId;              // OpenGL Vertex Array Object id
+    ptr vboId;              // OpenGL Vertex Buffer Objects id
+}
+
+
+// Layout of raylib 6.x
+class raylib_Model {
+    f32[16] transform;      // Local transform matrix
+    i32 meshCount;          // Number of meshes
+    i32 materialCount;      // Number of materials
+    ptr meshes;             // Meshes array
+    ptr materials;          // Materials array
+    ptr meshMaterial;       // Mesh material number
+    i32 skeleton_boneCount; // Number of bones
+    ptr skeleton_bones;     // Bones information
+    ptr skeleton_bindPose;  // Bones base transformation
+    ptr currentPose;        // Current animation pose
+    ptr boneMatrices;       // Bones animated transformation matrices
 }
 
 
@@ -244,6 +316,7 @@ dll raylib function UpdateTexture(raylib_Texture2D texture, ptr pixels);
 dll raylib function SetTextureFilter(raylib_Texture2D texture, int filter);
 dll raylib function SetTextureWrap(raylib_Texture2D texture, int wrap);
 dll raylib function LoadTextureFromImage(raylib_Image image) : raylib_Texture2D;
+dll raylib function GenImageGradientRadial(int width, int height, f32 density, u32 inner, u32 outer) : raylib_Image;
 dll raylib function LoadRenderTexture(int width, int height) : raylib_RenderTexture;
 
 dll raylib function BeginTextureMode(raylib_RenderTexture target);
@@ -287,3 +360,19 @@ dll raylib function rlSetTexture(u32 id);
 dll raylib function rlColor4ub(int r, int g, int b, int a);
 dll raylib function rlTexCoord2f(f32 x, f32 y);
 dll raylib function rlVertex2f(f32 x, f32 y);
+dll raylib function rlVertex3f(f32 x, f32 y, f32 z);
+
+// 3D camera, meshes and models
+dll raylib function DisableCursor();   // Hides the cursor and locks it in the window
+dll raylib function EnableCursor();
+dll raylib function BeginMode3D(raylib_Camera3D camera);
+dll raylib function EndMode3D();
+dll raylib function UpdateCamera(ptr camera, int mode);
+dll raylib function GenMeshCubicmap(raylib_Image cubicmap, raylib_Vector3 cubeSize) : raylib_Mesh;
+dll raylib function LoadModelFromMesh(raylib_Mesh mesh) : raylib_Model;
+dll raylib function UnloadModel(raylib_Model model);
+dll raylib function DrawModel(raylib_Model model, raylib_Vector3 position, f32 scale, u32 tint);
+dll raylib function SetMaterialTexture(ptr material, int mapType, raylib_Texture2D texture);
+dll raylib function DrawTextureEx(raylib_Texture2D texture, raylib_Vector2 position, f32 rotation, f32 scale, u32 tint);
+dll raylib function DrawRectangleLines(int posX, int posY, int width, int height, u32 color);
+dll raylib function CheckCollisionCircleRec(raylib_Vector2 center, f32 radius, raylib_Rectangle rec) : bool;

@@ -22,29 +22,16 @@ namespace GroundCompiler
                 session.AstCodeTracker = new AstCodeTracker();
         }
 
-        public string LibrariesToInclude()
-        {
-            StringBuilder result = new StringBuilder();
-            foreach (var (libraryName, dllFilename, linuxLib) in session.PreProcessor.Libraries)
-                result.AppendLine($"          {libraryName}, '{dllFilename}', \\");
-            return result.ToString();
-        }
-
-        public string LibraryApiIncludes()
-        {
-            StringBuilder result = new StringBuilder();
-            foreach (var (libraryName, dllFilename, linuxLib) in session.PreProcessor.Libraries)
-                result.AppendLine($"  include 'Include/{libraryName}_api.inc'");
-            return result.ToString();
-        }
-
         public string LibraryExternIncludes()
         {
             StringBuilder result = new StringBuilder();
-            result.AppendLine($"  %include 'Include/clib_extern.inc'");
-            foreach (var (libraryName, dllFilename, linuxLib) in session.PreProcessor.Libraries)
-                result.AppendLine($"  %include 'Include/{libraryName}_extern.inc'");
-            return result.ToString();
+            if (this.session.CompileForLinux || this.session.CompileForWindowsNASM)
+            {
+                foreach (var dllStmt in this.session.AST.AllNodes().OfType<DllStatement>())
+                    result.AppendLine($"extern {emitter.DllFunctionLabel(dllStmt.GroupName, dllStmt.FunctionStmtNode.Name.Lexeme)}");
+            }
+            string theResult = result.ToString();
+            return theResult;
         }
 
         public string GenerateAssembly(Statement stmt)
@@ -54,7 +41,7 @@ namespace GroundCompiler
 
             // Read the codetemplate
             string linuxExtension = this.session.CompileForLinux ? "_linux" : "";
-            if (this.session.CompileForNASM && !this.session.CompileForLinux) { linuxExtension = "_nasm"; }
+            if (this.session.CompileForWindowsNASM) { linuxExtension = "_nasm"; }
             string tmpl = File.ReadAllText($"Templates/{this.CodeTemplateName + linuxExtension}.asm");
 
             // Fill in the blocks in the template
@@ -62,8 +49,6 @@ namespace GroundCompiler
             tmpl = tmpl.Replace(";GC_INSERTIONPOINT_MAIN", string.Join("", emitter.GeneratedCode_Main) );
             tmpl = tmpl.Replace(";GC_INSERTIONPOINT_PROCEDURES", string.Join("", emitter.GeneratedCode_Procedures));
             tmpl = tmpl.Replace(";GC_INSERTIONPOINT_DATA", string.Join("", emitter.GeneratedCode_Data));
-            tmpl = tmpl.Replace(";GC_INSERTIONPOINT_LIBRARIES\r\n", LibrariesToInclude());
-            tmpl = tmpl.Replace(";GC_INSERTIONPOINT_LIBRARY_API_INCLUDES\r\n", LibraryApiIncludes());
             tmpl = tmpl.Replace(";GC_INSERTIONPOINT_LIBRARY_EXTERN_INCLUDES", LibraryExternIncludes());
             return tmpl;
         }

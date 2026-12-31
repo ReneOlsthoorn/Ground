@@ -808,7 +808,7 @@ namespace GroundCompiler
                     CodeIR("je", $"{secondArgNull}");
                     CodeIR("mov", "rdx", "rax");
                     CodeIR("sub", "rsp", "0x20");
-                    CodeIR("call", "[msvcrt_strcmp]");
+                    CodeIR("call", $"[{DllFunctionLabel("msvcrt", "strcmp")}]");
                     CodeIR("add", "rsp", "0x20");
                     InsertLabel(nullExitLabel);
                     cpu.FreeRegister("rdx");
@@ -1330,6 +1330,13 @@ namespace GroundCompiler
         public void InsertLabel(string label)
         {
             Writeline($"{label}:");
+        }
+
+        public string DllFunctionLabel(string groupName, string functionName)
+        {
+            if (session.CompileForLinux)
+                return functionName;
+            return session.CompileForNASM ? $"{groupName}@{functionName}" : $"{groupName}_{functionName}";
         }
 
         public string ConvertToAssemblyFunctionName(string functionName, string? groupName = null) => $"_f_{functionName}" + ((groupName != null) ? $"@{groupName}" : "");

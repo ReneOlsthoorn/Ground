@@ -1,6 +1,7 @@
 
 global main
 
+%include 'Include/clib_extern.inc'
 %include 'Include/sdl3_nasm.inc'
 %include 'Templates/part_equates.asm'
 gc_linux equ 1

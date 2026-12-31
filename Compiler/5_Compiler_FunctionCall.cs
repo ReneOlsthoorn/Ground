@@ -122,7 +122,7 @@ namespace GroundCompiler
                     emitter.CodeIR("mov",  "r9", "0");
                     emitter.CodeIR("mov",  "qword [rsp+0x20]", "0");
                     emitter.CodeIR("mov",  "qword [rsp+0x28]", "0");
-                    emitter.CodeIR("call", "[kernel32_CreateThread]");
+                    emitter.CodeIR("call", $"[{emitter.DllFunctionLabel("kernel32", "CreateThread")}]");
                     emitter.CodeIR("add",  "rsp", "0x30");
                     emitter.CodeIR("jmp", $"_f_Generated_{threadName}_AfterStartup");
                     emitter.Writeline($"_f_Generated_{threadName}_Startup:");
@@ -135,7 +135,7 @@ namespace GroundCompiler
                     emitter.CodeIR("mov",  "rcx", "0");
                     emitter.CodeIR("mov",  "rdx", "0");
                     emitter.CodeIR("sub",  "rsp", "0x20");
-                    emitter.CodeIR("call", "[kernel32_ExitThread]");
+                    emitter.CodeIR("call", $"[{emitter.DllFunctionLabel("kernel32", "ExitThread")}]");
                     emitter.CodeIR("add",  "rsp", "0x20");
                     emitter.Writeline($"_f_Generated_{threadName}_AfterStartup:");
                     return true;
@@ -458,7 +458,7 @@ namespace GroundCompiler
             string hexStackToReserve = stackToReserve.ToString("X");
             emitter.CodeIR("sub", "rsp", $"{hexStackToReserve}h");
             emitter.StackSub(stackToReserve);
-            emitter.CodeIR("call", $"[{groupName}_{functionName}]");
+            emitter.CodeIR("call", $"[{emitter.DllFunctionLabel(groupName, functionName)}]");
             emitter.CodeIR("add", "rsp", $"{hexStackToReserve}h");
             emitter.StackAdd(stackToReserve);
             // If we have more parameters than fit in the registers, than we need to free those stack parameters.
@@ -607,7 +607,7 @@ namespace GroundCompiler
                 compiler.cpu.FreeRegister(reg);
             }
 
-            emitter.CodeIR("call", $"{functionName}");
+            emitter.CodeIR("call", emitter.DllFunctionLabel(groupName, functionName));
             if (stackAlignmentNeeded)
                 emitter.Pop8BytesForStackAlignment();
 

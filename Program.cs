@@ -18,6 +18,7 @@ namespace GroundCompiler
 #if DEBUG
                 fileName = "bertus.g";                  //fileName = "bertus_raylib.g";
                 //fileName = "racer.g";
+                //fileName = "corridor_shooter.g";
                 //fileName = "pinball.g";
                 //fileName = "high_noon.g";             //fileName = "high_noon_raylib.g";
                 //fileName = "jump.g";                  //fileName = "jump_raylib.g";
@@ -33,9 +34,9 @@ namespace GroundCompiler
                 //fileName = "cpu_fireworks.g";
                 //fileName = "cpu_plasma.g";            //fileName = "cpu_plasma_raylib.g";
                 //fileName = "cpu_plasma_ncycle.g";     //fileName = "cpu_plasma_ncycle_raylib.g";
-                //fileName = "gpu_circles.g";           //fileName = "gpu_circles_sdl3.g";
-                //fileName = "gpu_fireworks.g";         //fileName = "gpu_fireworks_sdl3.g";
-                //fileName = "gpu_spiral.g";            //fileName = "gpu_spiral_sdl3.g";
+                //fileName = "gpu_circles.g";
+                //fileName = "gpu_fireworks.g";
+                //fileName = "gpu_spiral.g";
                 //fileName = "hexacubes.g";             //fileName = "hexacubes_raylib.g";
                 //fileName = "amiga_balls.g";           //fileName = "amiga_balls_raylib.g";
                 //fileName = "amiga_trackerplayer.g";
@@ -70,13 +71,11 @@ namespace GroundCompiler
                 //fileName = "win32_screengrab.g";
                 //fileName = "win32_chess.g";
                 //fileName = "unittests.g";
-                //fileName = "tmp1.g";
 
                 fullPath = Path.GetFullPath(Path.Combine(currentDir, $"../../Examples/{fileName}"));
                 if (!File.Exists(fullPath)) { fullPath = Path.GetFullPath(Path.Combine(currentDir, $"../../Test/{fileName}")); }
                 fileName = Path.GetFileNameWithoutExtension(fullPath);
 
-                //session.CompileForNASM = true;
                 //session.CompileForLinux = true;    // Cross Compilation (generate Linux Output on a Windows)
                 //session.WriteAST = true;
                 session.RunAfterCompilation = true;
@@ -196,6 +195,7 @@ namespace GroundCompiler
             {
                 List<string> libsToLink = new List<string>();
                 foreach (var item in theSession.PreProcessor.Libraries) {
+                    // For instance: ("sdl3_image", "SDL3_image")  coming from #library. So, Item2 = SDL3_image, which is the linux library name.
                     if (item.Item3 != "")
                         libsToLink.Add(item.Item3);
                 }
@@ -209,9 +209,18 @@ namespace GroundCompiler
                 p.Start();
                 p.WaitForExit();
             }
-            else if (theSession.CompileForNASM)
+            else if (theSession.CompileForWindowsNASM)
             {
-                var coffModifier = new COFFModifier();
+                HashSet<string> libsToCoffModify = new HashSet<string>();
+                foreach (var item in theSession.PreProcessor.Libraries)
+                {
+                    if (item.Item1 != "")
+                        libsToCoffModify.Add(item.Item1);
+                }
+                libsToCoffModify.Add("kernel32");
+                libsToCoffModify.Add("msvcrt");
+
+                var coffModifier = new COFFModifier(libsToCoffModify.ToList());
                 var sourceFile = Path.GetFullPath(Path.Combine(currentDir, $"{theSession.SourceFilename}.obj"));
                 coffModifier.ModifyFile(sourceFile);
 
@@ -219,12 +228,13 @@ namespace GroundCompiler
                 HashSet<string> libsToLink = new HashSet<string>();
                 foreach (var item in theSession.PreProcessor.Libraries)
                 {
-                    if (item.Item2 != "")
-                        libsToLink.Add(item.Item2);
+                    // For instance: ("sdl3_image", "SDL3_image")  coming from #library. So, Item1 = sdl3_image, which is the windows dll name.
+                    if (item.Item1 != "")
+                        libsToLink.Add(item.Item1);
                 }
-                libsToLink.Add("kernel32.dll");
-                libsToLink.Add("msvcrt.dll");
-                string allLibs = string.Join(" ", libsToLink.Select(lib => $"{lib}"));
+                libsToLink.Add("kernel32");  // the windows templates cannot run without kernel32 and msvcrt, so they are hardcoded.
+                libsToLink.Add("msvcrt");
+                string allLibs = string.Join(" ", libsToLink.Select(lib => $"{lib}.dll"));
                 string processStart = $"/stacksize 1000000 /stackinit 1000000 /heapsize 1000000 /heapinit 1000000 {(isConsoleApp ? "/console " : "")}/entry main {theSession.SourceFilename}.obj {allLibs}";
                 Console.WriteLine($"golink\\golink {processStart}");
                 info = new ProcessStartInfo("golink\\golink.exe", processStart);
@@ -233,8 +243,6 @@ namespace GroundCompiler
                 p.StartInfo = info;
                 p.Start();
                 p.WaitForExit();
-
-                //golink\\golink.exe /console /entry main tmp1.obj msvcrt.dll kernel32.dll
             }			
         }
 

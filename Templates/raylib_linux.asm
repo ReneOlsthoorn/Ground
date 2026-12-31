@@ -1,7 +1,7 @@
 
 global main
 
-%include 'Include/raylib.inc'
+%include 'Include/clib_extern.inc'
 %include 'Templates/part_equates.asm'
 gc_linux equ 1
 gc_windows equ 0
@@ -9,10 +9,7 @@ gc_windows equ 0
 ; *** GENERATED EQUATES CODE ***
 ;GC_INSERTIONPOINT_EQUATES
 
-%include 'Include/raylib_extern.inc'
-%include 'Include/clib_extern.inc'
-%include 'Include/box2d_extern.inc'
-%include 'Include/glm_extern.inc'
+;GC_INSERTIONPOINT_LIBRARY_EXTERN_INCLUDES
 
 section .text
 default rel

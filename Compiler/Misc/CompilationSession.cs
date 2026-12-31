@@ -31,6 +31,7 @@ namespace GroundCompiler
         public bool IsCurrentlyOnWindows { get { return !this.IsCurrentlyOnLinux; } }
         public bool CompileForLinux = false;
         public bool CompileForNASM = true;
+        public bool CompileForWindowsNASM { get { return this.CompileForNASM && !this.IsCurrentlyOnLinux; } }
         public bool WriteAST = false;
         public AstCodeTracker? AstCodeTracker = null;
         public string GeneratedCode;
@@ -46,7 +47,6 @@ namespace GroundCompiler
         {
             this.IsCurrentlyOnLinux = isOnLinux;
             this.CompileForLinux = isOnLinux;
-            this.CompileForNASM = this.CompileForLinux;
         }
 
 

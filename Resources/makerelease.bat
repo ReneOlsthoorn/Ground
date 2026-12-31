@@ -1,8 +1,7 @@
 @echo off
 
-del /Q /F curl-win64-mingw.zip
-del /Q /F fasm2.zip
-del /Q /F libcurl-x64.dll
+
+rem del /Q /F fasm2.zip
 del /Q /F libbox2d.tar.zst
 del /Q /F libcglm.tar.zst
 del /Q /F libgcc.tar.zst
@@ -20,6 +19,7 @@ del /Q /F zstd-win64.zip
 
 call :compileExample bertus.g
 call :compileExample racer.g
+call :compileExample corridor_shooter.g
 call :compileExample pinball.g
 call :compileExample high_noon.g
 call :compileExample jump.g
@@ -75,10 +75,6 @@ del /Q /F GroundCompiler.deps.json
 rem removing chess related files
 rmdir /Q /S chessgames
 rmdir /Q /S image\chess
-del /Q /F image\connect4_board.png
-del /Q /F image\connect4_p1.png
-del /Q /F image\connect4_p2.png
-rmdir /Q /S misc
 del /Q /F chess.exe
 del /Q /F stockfish.exe
 

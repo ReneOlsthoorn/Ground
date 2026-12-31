@@ -17,6 +17,7 @@
 #define PLAYER_STEERING 0.00008
 #define PLAYER_MAX_STEERING 0.003
 #define PLAYER_ROAD_DISTANCE 56.0       // distance between the camera and the wheels of the player
+#define HIT_DEPTH 12.0                  // how far behind the wheels of the player a hit still counts
 #define CLIP_CHECK_DISTANCE 60.6        // distance at which the sidelines are checked for the player
 #define ROAD_WIDTH 46.0
 #define ROAD_NEAR_DISTANCE 40.0
@@ -260,7 +261,13 @@ class Actor {
 		if not (this.visible) return false;
 
 		float relDistance = this.distance - playerDistance;
-		if (relDistance < 56.0 and (sdl3.SDL_fabs(this.displayX - playerPositionDisplay) < 50.0 ))
+		if (relDistance >= PLAYER_ROAD_DISTANCE or relDistance <= PLAYER_ROAD_DISTANCE - HIT_DEPTH)
+			return false;
+
+		// Compare the middle of both motorcycles, in pixels.
+		float enemyX = (getRoadMiddle(relDistance) + (this.x * getRoadWidth(relDistance))) * SCREEN_WIDTH_F;
+		float playerX = (0.5 + playerPosition) * SCREEN_WIDTH_F;
+		if (sdl3.SDL_fabs(enemyX - playerX) < 50.0)
 			return true;
 		return false;
 	}

@@ -7,4 +7,5 @@ extern msvcrt@fseek
 extern msvcrt@ftell
 extern msvcrt@fread
 extern msvcrt@fclose
+extern msvcrt@strcmp
 

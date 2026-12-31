@@ -10,3 +10,5 @@ extern kernel32@GetModuleFileNameA
 extern kernel32@ExitProcess
 extern kernel32@WriteFile
 extern kernel32@ReadFile
+extern kernel32@CreateThread
+extern kernel32@ExitThread

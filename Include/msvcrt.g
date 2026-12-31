@@ -30,7 +30,7 @@ dll msvcrt function ftell(int handle) : int;
 dll msvcrt function tolower(int c) : int;
 
 asm equates {
-msvcrt_SEEK_CUR = 1
-msvcrt_SEEK_END = 2
-msvcrt_SEEK_SET = 0
+msvcrt_SEEK_CUR equ 1
+msvcrt_SEEK_END equ 2
+msvcrt_SEEK_SET equ 0
 }

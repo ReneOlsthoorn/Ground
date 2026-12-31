@@ -8,12 +8,16 @@ namespace GroundCompiler
     public class COFFModifier
     {
         // Library prefixes to convert. Add e.g. "msvcrt@" here if you need more.
-        string[] prefixes = { "kernel32@", "msvcrt@" };
+        List<string> prefixes; // = { "kernel32@", "msvcrt@" };
 
         const int FileHeaderSize = 20;
         const int SymbolSize = 18;
         const ushort MachineAmd64 = 0x8664;
 
+        public COFFModifier(List<string> prefixes)
+        {
+            this.prefixes = prefixes.Select(item => item+"@").ToList();
+        }
 
         public void ModifyFile(string filePath)
         {

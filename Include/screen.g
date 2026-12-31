@@ -91,10 +91,8 @@ function FreeScreenBuffers() {
 	cruntime.free(g.[screencolor_p]);
 }
 
-#linux asm procedures { %define PrintScreenStringDefined 1 }
-#linux asm procedures { %define PrintScreenColorStringDefined 1 }
-
 asm procedures {
+%define PrintScreenStringDefined 1
 PrintScreenString:
   push  rcx
   push  rdx
@@ -138,6 +136,7 @@ PrintScreenString:
   pop   rcx
   ret
 
+%define PrintScreenColorStringDefined 1
 PrintScreenColorString:
   push  rcx
   push  rdx

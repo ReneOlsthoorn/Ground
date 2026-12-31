@@ -1,20 +1,19 @@
 @echo off
 
-
 rem This .bat file is for loading the Windows DLLs.
 rem MSYS2 packages can be found using: https://packages.msys2.org/packages
 
-
-rem  *** FASM2 ***
-set THEFILE="fasm2.zip"
+rem  *** NASM3 ***
+set THEFILE="nasm3.zip"
 if exist %THEFILE% (
   echo File %THEFILE% already exists. Skipping download.
 ) else (
   echo Downloading %THEFILE%...
-  curl -L -o %THEFILE% "https://flatassembler.net/fasm2.zip"
+  curl -L -o %THEFILE% "https://www.nasm.dev/pub/nasm/releasebuilds/3.02/win64/nasm-3.02-win64.zip"
 )
-mkdir fasm2
-tar -xf %THEFILE% -C fasm2
+tar -xf %THEFILE%
+rename nasm-3.02 nasm
+
 
 rem  *** SDL3.dll ***
 set THEFILE="SDL3-win32-x64.zip"
@@ -49,7 +48,6 @@ if exist %THEFILE% (
 tar -xf %THEFILE%
 move raylib-6.2_win64_msvc16\lib\raylib.dll .
 rmdir /s /q raylib-6.2_win64_msvc16
-
 
 
 rem  *** zstd.exe decompresser ***  Needed to decompress mikmod and other MSYS2 packages
@@ -159,18 +157,4 @@ tar -xf libwinpthread.tar -C libwinpthread
 move libwinpthread\ucrt64\bin\libwinpthread-1.dll .
 rmdir /s /q libwinpthread
 del /Q /F libwinpthread.tar
-
-
-rem  *** stockfish-windows-x86-64-avx2.exe ***  This is the worlds best Chess engine.
-set THEFILE="stockfish.zip"
-if exist %THEFILE% (
-  echo File %THEFILE% already exists. Skipping download.
-) else (
-  echo Downloading %THEFILE%...
-  curl -L -o %THEFILE% "https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-windows-x86-64-universal.zip"
-  rem linux version: https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz
-)
-tar -xf %THEFILE%
-move stockfish\stockfish-windows-x86-64-universal.exe stockfish.exe
-rmdir /s /q stockfish
 
