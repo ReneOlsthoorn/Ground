@@ -67,6 +67,7 @@ namespace GroundCompiler
                 //fileName = "snippet_squares_sdl3.g";  //fileName = "snippet_squares_raylib.g";
 
                 //fileName = "sudoku_solver.g";
+                //fileName = "sudoku2x3.g";
                 //fileName = "retrovm_smoothscroller.g";
                 //fileName = "win32_screengrab.g";
                 //fileName = "win32_chess.g";

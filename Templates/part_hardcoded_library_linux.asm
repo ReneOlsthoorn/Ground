@@ -162,7 +162,7 @@ _f_colorprint:
   mov   rax, qword [rbp+G_PARAMETER2]
   mov   r8, qword [rbp+G_PARAMETER1]
 %ifdef PrintScreenColorStringDefined
-  call	PrintScreenColorStringDefined
+  call	PrintScreenColorString
 %endif
   pop	r8
   mov   rsp, rbp
