@@ -1,7 +1,7 @@
 
 // fps_raylib, ground version of raylib example "models_first_person_maze.c".
 // Walk with W, A, S, D and look around with the mouse. Fire with the left mousebutton. Escape quits.
-// The demons walk to you. Three bullets kill a demon, a miss leaves a bullet hole in the wall.
+// The demons stand still until you take your first step, then they walk to you. Three bullets kill a demon, a miss leaves a bullet hole in the wall.
 // When a demon touches you, it is game over and the spacebar starts a new game.
 // One random wall tile is a blinding light. Touch it to escape, after that the spacebar starts a new game.
 
@@ -37,7 +37,7 @@
 #define ENEMY_HEIGHT 0.6
 #define ENEMY_PIXEL 0.0072
 // The number of bullets that is needed to kill a demon and the time that a demon is red after a hit.
-#define ENEMY_HEALTH 3
+#define ENEMY_HEALTH 2
 #define ENEMY_HIT_TIME 0.1
 // The demon attacks from this distance and keeps walking until it touches the player.
 #define ENEMY_ATTACK_DISTANCE 1.5
@@ -586,14 +586,20 @@ function MoveEnemy(int nr) {
 	enemies[nr].z = newZ;
 }
 
+// The enemies wait until the player has moved for the first time in this game.
+bool playerHasMoved = false;
+
 function UpdateEnemies() {
 	for (i in 0..< NR_ENEMIES) {
-		enemies[i].stateTime = enemies[i].stateTime + frameTime;
+		if (playerHasMoved or enemies[i].state == ENEMY_DEAD)
+			enemies[i].stateTime = enemies[i].stateTime + frameTime;
 		enemies[i].hitTime = enemies[i].hitTime - frameTime;
-		if (enemies[i].state != ENEMY_DEAD)
+		if (enemies[i].state == ENEMY_DEAD) {
+			if (enemies[i].stateTime > CORPSE_TIME)
+				SpawnEnemy(i);
+		} else if (playerHasMoved) {
 			MoveEnemy(i);
-		else if (enemies[i].stateTime > CORPSE_TIME)
-			SpawnEnemy(i);
+		}
 	}
 }
 
@@ -930,6 +936,7 @@ function StartGame() {
 	escapeGlow = 0.0;
 	escaped = false;
 	gameOver = false;
+	playerHasMoved = false;
 	endTime = 0.0;
 	timeSinceShot = 1.0;
 }
@@ -961,6 +968,9 @@ function UpdateGame() {
 		camera.position_z = oldZ;
 		UpdatePlayerCell();
 	}
+	// Looking around with the mouse does not change the position, so only walking wakes up the enemies.
+	if (camera.position_x != oldX or camera.position_z != oldZ)
+		playerHasMoved = true;
 
 	UpdateView();
 	UpdateDistances();
