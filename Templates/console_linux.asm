@@ -8,6 +8,8 @@ gc_windows equ 0
 ; *** GENERATED EQUATES CODE ***
 ;GC_INSERTIONPOINT_EQUATES
 
+%include 'Include/template_console_linux.inc'
+
 ;GC_INSERTIONPOINT_LIBRARY_EXTERN_INCLUDES
 
 section .text

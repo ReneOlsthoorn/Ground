@@ -30,8 +30,8 @@
 #define TIME_BETWEEN_SHOTS 0.12
 
 #define NR_IMPACTS 64
-#define NR_ENEMIES 8
-#define ENEMY_SPEED 1.5
+#define NR_ENEMIES 20
+#define ENEMY_SPEED 2.0
 // Half of the width that a bullet can hit, the height that a bullet can hit and the size of one demonario.png pixel in the 3d world.
 #define ENEMY_RADIUS 0.2
 #define ENEMY_HEIGHT 0.6

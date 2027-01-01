@@ -1,8 +1,6 @@
 
 global main
 
-%include 'Include/clib_extern.inc'
-%include 'Include/sdl3_nasm.inc'
 %include 'Templates/part_equates.asm'
 gc_linux equ 1
 gc_windows equ 0
@@ -28,6 +26,8 @@ PIXEL4_BITMAP equ 3
 
 ; *** GENERATED EQUATES CODE ***
 ;GC_INSERTIONPOINT_EQUATES
+
+%include 'Include/template_sdl3_linux.inc'
 
 ;GC_INSERTIONPOINT_LIBRARY_EXTERN_INCLUDES
 
