@@ -638,11 +638,6 @@ Electronic Life is back after 36 years!</p>
 <img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Amiga_Electronic_Life.gif?raw=true" width="350" /><br/>
 This was the original "Electronic Life" from 1990 on the Amiga</p>
 
-### Circles
-<p align="center">
-<img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Circles.gif?raw=true" width="500" /><br/>
-Circles demo effect. CPU and GPU versions of the effect are available.</p>
-
 ### Spiral
 <p align="center">
 <img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Spiral.gif?raw=true" width="500" /><br/>
