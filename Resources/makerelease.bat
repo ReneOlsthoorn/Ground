@@ -5,7 +5,9 @@ del /Q /F libcglm.tar.zst
 del /Q /F libgcc.tar.zst
 del /Q /F libwinpthread.tar.zst
 del /Q /F libxmp.tar.zst
-del /Q /F load.bat
+del /Q /F loadWin64.bat
+del /Q /F loadStockfishWin64.bat
+del /Q /F nasm3.zip
 del /Q /F raylib-6.2.zip
 del /Q /F SDL3_image-win32-x64.zip
 del /Q /F SDL3-win32-x64.zip
@@ -75,6 +77,9 @@ rmdir /Q /S chessgames
 rmdir /Q /S image\chess
 del /Q /F chess.exe
 del /Q /F stockfish.exe
+
+del /Q /F *.asm
+del /Q /F *.obj
 
 goto :eof
 

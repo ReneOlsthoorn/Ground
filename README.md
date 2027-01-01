@@ -18,7 +18,7 @@ Ground executable files on Windows will be small because most external code is l
 known system DLLs, like `ucrtbase` or `msvcrt`, is promoted. No Visual C++ redistributable installations are needed.  
 Several game examples are included with Ground, like racer.g:
 <p align="center">
-<img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Racer.gif?raw=true" width="500" />
+<img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Racer.jpg?raw=true" width="500" />
 </p>
 
 It's easy in Ground to replace a statement with x86-64. For example, we have the following code in mode7.g:
@@ -72,12 +72,9 @@ The `Examples` folder contains the programs that work both Windows and Linux. A 
 running Ground is [Passenger](https://passenger-ide.net/).
 
 ### Running other examples
-When the resources are downloaded, you can change line 24 in Program.cs `fileName = "bertus.g";` to 
-`fileName = "mode7.g";` to run the Mode7 example. See the comment on line 24 for more filenames of examples. The mode7.g 
-is the unoptimized version. The innerloop needs 5ms (on my machine with a Ryzen 7 5700g) to complete each frame. 
-The mode7_optimized is the optimized version and has an innerloop of 1ms.
+When the resources are downloaded, you can uncomment line 21 in Program.cs to run the Corridor Shooter example.
 <p align="center">
-<img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Mode7.png?raw=true" width="500" /><br/>
+<img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Corridor_Shooter.jpg?raw=true" width="500" /><br/>
 </p>
 
 ### Ground Cause
@@ -550,25 +547,10 @@ So, HTML, CSS, Javascript & Typescript, WebAssemblies and WebGL seems to be the 
 A.I. will dominate programming and when it creates high performance code it will generate C/C++ or assembly itself. I see no 
 room for `Ground` in that scenario.
 
-### Corridor Shooter
-<p align="center">
-<img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Corridor_Shooter.jpg?raw=true" width="500" /><br/>
-Keep alive!</p>
-
-### The Bertus game
-<p align="center">
-<img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Bertus.gif?raw=true" width="491" /><br/>
-Try to beat the 4 levels!</p>
-
 ### Pinball
 <p align="center">
 <img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Pinball.jpg?raw=true" height="500" /><br/>
 To bump the machine, press [Space].</p>
-
-### Racer
-<p align="center">
-<img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Racer.gif?raw=true" width="500" /><br/>
-Motor racing game. Avoid the other motor racers.</p>
 
 ### Jump
 <p align="center">
