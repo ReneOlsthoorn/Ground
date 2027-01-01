@@ -621,7 +621,7 @@ Can you beat 7 levels of classic memory?</p>
 
 ### Fireworks using CPU
 <p align="center">
-<img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Fireworks.gif?raw=true" width="500" /><br/>
+<img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Fireworks.jpg?raw=true" width="500" /><br/>
 How can a Firework show promote x86-64 assembly?</p>
 
 ### Amiga balls
