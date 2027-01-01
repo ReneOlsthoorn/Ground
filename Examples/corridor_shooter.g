@@ -1,7 +1,9 @@
 
 // fps_raylib, ground version of raylib example "models_first_person_maze.c".
 // Walk with W, A, S, D and look around with the mouse. Fire with the left mousebutton. Escape quits.
-// The demons walk to you. One bullet is enough to kill a demon, a miss leaves a bullet hole in the wall.
+// The demons walk to you. Three bullets kill a demon, a miss leaves a bullet hole in the wall.
+// When a demon touches you, it is game over and the spacebar starts a new game.
+// One random wall tile is a blinding light. Touch it to escape, after that the spacebar starts a new game.
 
 #template raylib
 #library raylib raylib.dll raylib
@@ -34,8 +36,13 @@
 #define ENEMY_RADIUS 0.2
 #define ENEMY_HEIGHT 0.6
 #define ENEMY_PIXEL 0.0072
-// The demon stops at this distance from the player and attacks.
-#define ENEMY_ATTACK_DISTANCE 0.9
+// The number of bullets that is needed to kill a demon and the time that a demon is red after a hit.
+#define ENEMY_HEALTH 3
+#define ENEMY_HIT_TIME 0.1
+// The demon attacks from this distance and keeps walking until it touches the player.
+#define ENEMY_ATTACK_DISTANCE 1.5
+// Must be larger than the distance at which PlayerHitsEnemy() stops the player.
+#define ENEMY_TOUCH_DISTANCE 0.5
 #define ENEMY_SPAWN_DISTANCE 7
 #define DEATH_FRAME_TIME 0.12
 #define CORPSE_TIME 10.0
@@ -44,19 +51,18 @@
 #define ENEMY_ATTACKING 1
 #define ENEMY_DEAD 2
 
+// The escape tile is at least this number of steps away from the start position.
+#define ESCAPE_MIN_DISTANCE 15
+// The height in pixels of something with size 1.0 at distance 1.0: SCREEN_HEIGHT_D2 / tan(fovy / 2)
+#define PROJECTION_SCALE 869.1
+
 #define RL_QUADS 7
 
 raylib.InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Corridor Shooter");
 raylib.InitAudioDevice();
 
-// Define the camera to look into our 3d world
+// Define the camera to look into our 3d world. StartGame() sets the position and the target.
 raylib_Camera3D camera;
-camera.position_x = 0.2;
-camera.position_y = 0.4;
-camera.position_z = 0.2;
-camera.target_x = 0.185;
-camera.target_y = 0.4;
-camera.target_z = 0.0;
 camera.up_x = 0.0;
 camera.up_y = 1.0;
 camera.up_z = 0.0;
@@ -415,6 +421,8 @@ class Enemy {
 	float z;
 	int state;
 	float stateTime;    // seconds in the current state
+	int health;
+	float hitTime;      // the demon is red when this is larger than 0.0
 
 	function SetState(int newState) {
 		if (this.state != newState) {
@@ -467,6 +475,8 @@ function SpawnEnemy(int nr) {
 	enemies[nr].x = x;
 	enemies[nr].z = y;
 	enemies[nr].state = ENEMY_WALKING;
+	enemies[nr].health = ENEMY_HEALTH;
+	enemies[nr].hitTime = 0.0;
 	enemies[nr].stateTime = nr * 0.1;    // not all the demons walk in the same rhythm
 }
 
@@ -537,13 +547,12 @@ function MoveEnemy(int nr) {
 	float x = enemies[nr].x;
 	float z = enemies[nr].z;
 	float distance = DistanceToPlayer(nr);
-	if (distance < ENEMY_ATTACK_DISTANCE) {
-		if (SeesPlayer(x, z)) {
-			enemies[nr].SetState(ENEMY_ATTACKING);
-			return;
-		}
-	}
-	enemies[nr].SetState(ENEMY_WALKING);
+	if (distance < ENEMY_ATTACK_DISTANCE and SeesPlayer(x, z))
+		enemies[nr].SetState(ENEMY_ATTACKING);
+	else
+		enemies[nr].SetState(ENEMY_WALKING);
+	if (distance < 0.001)
+		return;
 
 	float dirX = (playerX - x) / distance;
 	float dirZ = (playerZ - z) / distance;
@@ -580,11 +589,22 @@ function MoveEnemy(int nr) {
 function UpdateEnemies() {
 	for (i in 0..< NR_ENEMIES) {
 		enemies[i].stateTime = enemies[i].stateTime + frameTime;
+		enemies[i].hitTime = enemies[i].hitTime - frameTime;
 		if (enemies[i].state != ENEMY_DEAD)
 			MoveEnemy(i);
 		else if (enemies[i].stateTime > CORPSE_TIME)
 			SpawnEnemy(i);
 	}
+}
+
+function EnemyTouchesPlayer() : bool {
+	for (i in 0..< NR_ENEMIES) {
+		if (enemies[i].state != ENEMY_DEAD and DistanceToPlayer(i) < ENEMY_TOUCH_DISTANCE) {
+			if (SeesPlayer(enemies[i].x, enemies[i].z))
+				return true;
+		}
+	}
+	return false;
 }
 
 // The player cannot walk through a living enemy, but can always walk away from it.
@@ -623,10 +643,13 @@ function DrawEnemies() {
 
 	raylib.rlSetTexture(texDemon.id);
 	raylib.rlBegin(RL_QUADS);
-	raylib.rlColor4ub(255, 255, 255, 255);
 	for (i in 0..< NR_ENEMIES) {
 		int nr = drawOrder[i];
 		if (enemyDepth[nr] > 0.0) {
+			if (enemies[nr].hitTime > 0.0)
+				raylib.rlColor4ub(255, 80, 80, 255);
+			else
+				raylib.rlColor4ub(255, 255, 255, 255);
 			int picture = enemies[nr].PictureNr();
 			float left = demonX[picture];
 			float top = demonY[picture];
@@ -670,7 +693,10 @@ function FireBullet() {
 		}
 	}
 	if (hitEnemy >= 0) {
-		enemies[hitEnemy].SetState(ENEMY_DEAD);
+		enemies[hitEnemy].health = enemies[hitEnemy].health - 1;
+		enemies[hitEnemy].hitTime = ENEMY_HIT_TIME;
+		if (enemies[hitEnemy].health <= 0)
+			enemies[hitEnemy].SetState(ENEMY_DEAD);
 		playHurt();
 		return;
 	}
@@ -730,28 +756,201 @@ function DrawCrosshair() {
 	raylib.DrawRectangle(SCREEN_WIDTH_D2 - 1, SCREEN_HEIGHT_D2 + 4, 2, 8, COLOR_GREEN);
 }
 
-UpdatePlayerCell();
-UpdateView();
-UpdateDistances();
-for (i in 0..< NR_ENEMIES)
-	SpawnEnemy(i);
+// The escape tile is the side of a wall. (escapeX, escapeZ) is the open cell in front of it and
+// (escapeNormalX, escapeNormalZ) is the direction from the wall to that open cell.
+int escapeX = -1;
+int escapeZ = -1;
+int escapeNormalX = 0;
+int escapeNormalZ = 0;
+float escapeGlow = 0.0;    // 0.0 is not visible, 1.0 is fully visible
+bool escaped = false;
+bool gameOver = false;
+float endTime = 0.0;    // seconds since the escape or the game over
 
-raylib.DisableCursor();
-raylib.SetTargetFPS(60);
+raylib_Image imGlow = raylib.GenImageGradientRadial(256, 256, 0.0, COLOR_WHITE, 0x00ffffff);
+raylib_Texture2D texGlow = raylib.LoadTextureFromImage(imGlow);
+raylib.UnloadImage(imGlow);
 
+// Choose a random wall tile that the player can reach.
+function ChooseEscapeTile() {
+	escapeX = -1;
+	escapeZ = -1;
+	bool found = false;
+	int tries = 0;
+	while (!found and tries < 20000) {
+		int x = raylib.GetRandomValue(0, mapWidth - 1);
+		int z = raylib.GetRandomValue(0, mapHeight - 1);
+		int side = raylib.GetRandomValue(0, 3);
+		int normalX = 0;
+		int normalZ = 0;
+		if (side == 0) { normalX = 1; }
+		if (side == 1) { normalX = -1; }
+		if (side == 2) { normalZ = 1; }
+		if (side == 3) { normalZ = -1; }
+		// In a small map, a tile close to the player is also allowed.
+		int minDistance = ESCAPE_MIN_DISTANCE;
+		if (tries > 10000) { minDistance = 0; }
+		if (distances[z * mapWidth + x] >= minDistance and IsWall(x - normalX, z - normalZ)) {
+			escapeX = x;
+			escapeZ = z;
+			escapeNormalX = normalX;
+			escapeNormalZ = normalZ;
+			found = true;
+		}
+		tries++;
+	}
+}
+
+// The cell is the place of the player before the last step, so the tile cannot be touched from the other side of the wall.
+function PlayerTouchesEscape(int cellX, int cellY) : bool {
+	if (cellX != escapeX or cellY != escapeZ)
+		return false;
+	wall.x = mapPosition.x - 0.5 + escapeX - escapeNormalX;
+	wall.y = mapPosition.z - 0.5 + escapeZ - escapeNormalZ;
+	return raylib.CheckCollisionCircleRec(playerPos, PLAYER_RADIUS, wall);
+}
+
+// The glow comes and goes smoothly when the tile appears from behind a corner.
+function UpdateEscapeGlow() {
+	float wanted = 0.0;
+	if (escapeX >= 0) {
+		if (SeesPlayer(escapeX - escapeNormalX * 0.45, escapeZ - escapeNormalZ * 0.45))
+			wanted = 1.0;
+	}
+	escapeGlow = escapeGlow + (wanted - escapeGlow) * frameTime * 10.0;
+}
+
+// The white tile itself. It is a bit in front of the wall, so it also covers the bullet holes.
+function DrawEscapeTile() {
+	if (escapeX < 0)
+		return;
+	// Only use the white center of the texture
+	texLeft = 0.5;
+	texTop = 0.5;
+	texRight = 0.5;
+	texBottom = 0.5;
+	quadX = escapeX - escapeNormalX * 0.47;
+	quadY = 0.5;
+	quadZ = escapeZ - escapeNormalZ * 0.47;
+	raylib.rlSetTexture(texSpot.id);
+	raylib.rlBegin(RL_QUADS);
+	raylib.rlColor4ub(255, 255, 255, 255);
+	DrawQuad(escapeNormalZ * 0.5, 0.0, 0.0 - escapeNormalX * 0.5, 0.0, 0.5, 0.0);
+	raylib.rlEnd();
+	raylib.rlSetTexture(0);
+}
+
+raylib_Rectangle glowSource = raylib_Rectangle(0.0f, 0.0f, 256.0f, 256.0f);
+raylib_Rectangle glowDest = raylib_Rectangle(0.0f, 0.0f, 0.0f, 0.0f);
+
+function DrawGlow(float screenX, float screenY, float size, int alpha) {
+	u32 color = (alpha << 24) | 0xffffff;
+	glowDest.x = screenX - size * 0.5;
+	glowDest.y = screenY - size * 0.5;
+	glowDest.width = size;
+	glowDest.height = size;
+	raylib.DrawTexturePro(texGlow, glowSource, glowDest, gunOrigin, 0.0, color);
+}
+
+// The light shines over everything on the screen. Close to the tile, the player sees almost nothing but white.
+function DrawEscapeGlow() {
+	if (escapeX < 0 or escapeGlow < 0.01)
+		return;
+	float dx = escapeX - escapeNormalX * 0.47 - playerX;
+	float dy = 0.5 - camera.position_y;
+	float dz = escapeZ - escapeNormalZ * 0.47 - playerZ;
+	float forward = dx * viewX + dz * viewZ;
+	float sideways = dz * viewX - dx * viewZ;
+	float length = cruntime.sqrt(1.0 + viewSlope * viewSlope);
+	float depth = (forward + dy * viewSlope) / length;
+	if (depth < 0.05)
+		return;    // the tile is behind the player
+	float up = (dy - forward * viewSlope) / length;
+	float scale = PROJECTION_SCALE / depth;
+	float screenX = SCREEN_WIDTH_D2 + sideways * scale;
+	float screenY = SCREEN_HEIGHT_D2 - up * scale;
+
+	float size = 300.0 + 3.0 * scale;
+	if (size > 6000.0) { size = 6000.0; }
+	int alpha = escapeGlow * 230.0;
+	DrawGlow(screenX, screenY, size, alpha);
+	DrawGlow(screenX, screenY, size * 0.5, alpha);
+
+	// Looking into the light also makes the whole screen white
+	float distance = cruntime.sqrt(dx*dx + dy*dy + dz*dz);
+	float facing = depth / distance;
+	float blinding = escapeGlow * facing * facing * 2.0 / (distance + 1.0);
+	if (blinding > 0.85) { blinding = 0.85; }
+	alpha = blinding * 255.0;
+	u32 color = (alpha << 24) | 0xffffff;
+	raylib.DrawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, color);
+}
+
+function DrawCenteredText(string text, int y, int fontSize, u32 color) {
+	int width = raylib.MeasureText(text, fontSize);
+	raylib.DrawText(text, SCREEN_WIDTH_D2 - width / 2, y, fontSize, color);
+}
+
+// The screen becomes white in half a second, with the message on top of it.
+function DrawEscapedScreen() {
+	int alpha = 255;
+	if (endTime < 0.5) { alpha = endTime * 510.0; }
+	u32 color = (alpha << 24) | 0xffffff;
+	raylib.DrawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, color);
+	DrawCenteredText("You have escaped.", 290, 80, COLOR_BLACK);
+	DrawCenteredText("Press space to play again", 400, 30, COLOR_BLACK);
+}
+
+// The screen becomes dark red, the demon is still visible behind the message.
+function DrawGameOverScreen() {
+	int alpha = 190;
+	if (endTime < 0.5) { alpha = endTime * 380.0; }
+	u32 color = (alpha << 24) | 0x000050;    // the red channel is the lowest byte
+	raylib.DrawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, color);
+	DrawCenteredText("Game over", 290, 80, COLOR_WHITE);
+	DrawCenteredText("Press space to try again", 400, 30, COLOR_WHITE);
+}
+
+function StartGame() {
+	camera.position_x = 0.2;
+	camera.position_y = 0.4;
+	camera.position_z = 0.2;
+	camera.target_x = 0.185;
+	camera.target_y = 0.4;
+	camera.target_z = 0.0;
+
+	UpdatePlayerCell();
+	UpdateView();
+	UpdateDistances();
+	for (i in 0..< NR_ENEMIES)
+		SpawnEnemy(i);
+	for (i in 0..< NR_IMPACTS)
+		impacts[i].visible = false;
+	ChooseEscapeTile();
+	escapeGlow = 0.0;
+	escaped = false;
+	gameOver = false;
+	endTime = 0.0;
+	timeSinceShot = 1.0;
+}
+
+// Everything that moves during the game.
 f32 oldX;
 f32 oldY;
 f32 oldZ;
-
-while (!raylib.WindowShouldClose())    // window closed or Escape pressed
-{
+function UpdateGame() {
 	oldX = camera.position_x;
 	oldY = camera.position_y;
 	oldZ = camera.position_z;
 
+	int oldCellX = playerCellX;
+	int oldCellY = playerCellY;
+
 	raylib.UpdateCamera(&camera, CAMERA_FIRST_PERSON);
 
 	UpdatePlayerCell();
+	if (PlayerTouchesEscape(oldCellX, oldCellY))
+		escaped = true;
 	if (PlayerHitsWall() or PlayerHitsEnemy()) {
 		// The target moves back together with the position, else the aim of the gun changes when you walk against a wall.
 		camera.target_x = camera.target_x - camera.position_x + oldX;
@@ -763,14 +962,33 @@ while (!raylib.WindowShouldClose())    // window closed or Escape pressed
 		UpdatePlayerCell();
 	}
 
-	frameTime = raylib.GetFrameTime();
-	if (frameTime > 0.05) { frameTime = 0.05; }
-
 	UpdateView();
 	UpdateDistances();
 	UpdateEnemies();
 	UpdateGun();
 	UpdateImpacts();
+	UpdateEscapeGlow();
+	if (!escaped and EnemyTouchesPlayer())
+		gameOver = true;
+}
+
+StartGame();
+
+raylib.DisableCursor();
+raylib.SetTargetFPS(60);
+
+while (!raylib.WindowShouldClose())    // window closed or Escape pressed
+{
+	frameTime = raylib.GetFrameTime();
+	if (frameTime > 0.05) { frameTime = 0.05; }
+
+	if (escaped or gameOver) {
+		endTime = endTime + frameTime;
+		if (raylib.IsKeyPressed(' '))
+			StartGame();
+	} else {
+		UpdateGame();
+	}
 
 	raylib.BeginDrawing();
 	raylib.ClearBackground(COLOR_RAYWHITE);
@@ -778,12 +996,20 @@ while (!raylib.WindowShouldClose())    // window closed or Escape pressed
 	raylib.BeginMode3D(camera);
 	raylib.DrawModel(model, mapPosition, 1.0, COLOR_WHITE);
 	DrawBulletHoles();
+	DrawEscapeTile();
 	DrawEnemies();
 	DrawSparks();
 	raylib.EndMode3D();
 
-	DrawGun();
-	DrawCrosshair();
+	DrawEscapeGlow();
+	if (escaped) {
+		DrawEscapedScreen();
+	} else if (gameOver) {
+		DrawGameOverScreen();
+	} else {
+		DrawGun();
+		DrawCrosshair();
+	}
 
 	// Draw the minimap with the player as a red block
 	/*
@@ -803,6 +1029,7 @@ raylib.UnloadTexture(texAtlas);
 raylib.UnloadTexture(texGuns);
 raylib.UnloadTexture(texDemon);
 raylib.UnloadTexture(texSpot);
+raylib.UnloadTexture(texGlow);
 cruntime.free(distances);
 cruntime.free(cellQueue);
 raylib.UnloadModel(model);
