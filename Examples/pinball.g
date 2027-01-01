@@ -11,12 +11,12 @@
 // Box2D works with meters and y going up. The functions toWorldX and toWorldY do the conversion.
 
 #template raylib
+#library raylib raylib.dll raylib
+#library box2d libbox2d.dll box2d
 
 #define SCREEN_WIDTH 542
 #define SCREEN_HEIGHT 960
 #define SCREEN_HEIGHT_F 960.0
-#library raylib raylib.dll raylib
-#library box2d libbox2d.dll box2d
 
 #define PIXELS_PER_METER 32.0
 #define STEPS_PER_FRAME 4

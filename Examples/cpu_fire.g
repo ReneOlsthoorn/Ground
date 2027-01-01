@@ -10,7 +10,7 @@
 
 #linux   #include clib.g
 #linux   #dllalias cruntime clib
-#windows #include msvcrt.g
+#windows #library msvcrt msvcrt.dll
 #windows #dllalias cruntime msvcrt
 
 #define nrPaletteElements 256

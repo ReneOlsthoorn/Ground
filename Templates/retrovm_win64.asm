@@ -1,7 +1,6 @@
 
 global main
 
-%include 'Include/sdl3_nasm.inc'
 %include 'Templates/part_equates.asm'
 gc_linux equ 0
 gc_windows equ 1
@@ -28,9 +27,7 @@ PIXEL4_BITMAP equ 3
 ; *** GENERATED EQUATES CODE ***
 ;GC_INSERTIONPOINT_EQUATES
 
-%include 'Include/kernel32.inc'
-%include 'Include/msvcrt.inc'
-%include 'Include/sdl3_nasm.inc'
+%include 'Include/template_sdl3_win64.inc'
 
 ;GC_INSERTIONPOINT_LIBRARY_EXTERN_INCLUDES
 
@@ -89,9 +86,9 @@ assert_exitpoint:
 ; *** END PROCEDURES ***
 
 
-%include 'Templates/part_string_nasm.asm'
+%include 'Templates/part_string_win64.asm'
 %include 'Templates/part_utils.asm'
-%include 'Templates/part_hardcoded_library_nasm.asm'
+%include 'Templates/part_hardcoded_library_win64.asm'
 
 
 PrintScreenString:

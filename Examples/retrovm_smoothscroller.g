@@ -7,9 +7,9 @@
 
 #linux   #include clib.g
 #linux   #dllalias cruntime clib
-#windows #include msvcrt.g
+#windows #library msvcrt msvcrt.dll
 #windows #dllalias cruntime msvcrt
-#windows #include kernel32.g
+#windows #library kernel32 kernel32.dll
 
 #library sdl3 sdl3.dll SDL3
 #library sdl3_image sdl3_image.dll SDL3_image
@@ -20,10 +20,10 @@
 
 #windows ptr processHandle = kernel32.GetCurrentProcess();
 #windows int oldPriorityClass = kernel32.GetPriorityClass(processHandle);
-#windows kernel32.SetPriorityClass(processHandle, KERNEL32_HIGH_PRIORITY_CLASS);
+#windows kernel32.SetPriorityClass(processHandle, HIGH_PRIORITY_CLASS);
 #windows ptr thread1Handle = kernel32.GetCurrentThread();
 #windows int oldThread1Prio = kernel32.GetThreadPriority(thread1Handle);
-#windows kernel32.SetThreadPriority(thread1Handle, g.kernel32_THREAD_PRIORITY_TIME_CRITICAL);  // Realtime priority gives us the best chance for 60hz screenrefresh.
+#windows kernel32.SetThreadPriority(thread1Handle, g.THREAD_PRIORITY_TIME_CRITICAL);  // Realtime priority gives us the best chance for 60hz screenrefresh.
 
 sdl3.SDL_Init(g.SDL_INIT_VIDEO + g.SDL_INIT_AUDIO);
 ptr window = sdl3.SDL_CreateWindow("Retro VM", g.Graphics_ScreenDIMx, g.Graphics_ScreenDIMy, 0);
@@ -205,7 +205,7 @@ function Thread2() {
 }
 
 #windows ptr thread2Handle = GC_CreateThread(Thread2);
-#windows kernel32.SetThreadPriority(thread2Handle, g.kernel32_THREAD_PRIORITY_TIME_CRITICAL);  // Realtime priority gives us the best chance for 60hz screenrefresh.
+#windows kernel32.SetThreadPriority(thread2Handle, g.THREAD_PRIORITY_TIME_CRITICAL);  // Realtime priority gives us the best chance for 60hz screenrefresh.
 #linux   GC_Clone(Thread2);
 
 function GC_Copper(int line) {

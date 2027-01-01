@@ -33,8 +33,8 @@ class STARTUPINFOA {  //sizeof: 104 bytes
 STARTUPINFOA si;
 zero(si);
 si.cb = sizeof(si);
-si.dwFlags = g.kernel32_STARTF_USESHOWWINDOW;
-si.wShowWindow = g.kernel32_SW_HIDE;
+si.dwFlags = g.STARTF_USESHOWWINDOW;
+si.wShowWindow = g.SW_HIDE;
 //assert(sizeof(si)==104);
 
 
@@ -360,9 +360,9 @@ function SaveTmpGame() {
 function LoadTmpGameFile() {
 	int gameFile = msvcrt.fopen("chessgame.bin", "rb");
 	if (gameFile != 0) {
-		msvcrt.fseek64(gameFile, 0, g.msvcrt_SEEK_END);
+		msvcrt._fseeki64(gameFile, 0, g.SEEK_END);
 		int gameSize = msvcrt.ftell(gameFile);
-		msvcrt.fseek64(gameFile, 0, g.msvcrt_SEEK_SET);
+		msvcrt._fseeki64(gameFile, 0, g.SEEK_SET);
 		msvcrt.fread(movesList, gameSize, 1, gameFile);
 		movesListNeedle = movesList + gameSize;
 		msvcrt.fclose(gameFile);
@@ -404,9 +404,9 @@ function SelectAndLoadFile() {
 	ptr gameFile = msvcrt.fopen(szFile, "rb");
 	if (gameFile == 0)
 		return;
-	msvcrt.fseek64(gameFile, 0, g.msvcrt_SEEK_END);
+	msvcrt._fseeki64(gameFile, 0, g.SEEK_END);
 	int gameSize = msvcrt.ftell(gameFile);
-	msvcrt.fseek64(gameFile, 0, g.msvcrt_SEEK_SET);
+	msvcrt._fseeki64(gameFile, 0, g.SEEK_SET);
 	msvcrt.fread(loadFileBuffer, gameSize, 1, gameFile);
 	msvcrt.fclose(gameFile);
 

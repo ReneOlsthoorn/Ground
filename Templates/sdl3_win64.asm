@@ -1,24 +1,26 @@
-format PE64 NX GUI 6.0
-entry main
-stack 80000h, 80000h
 
-include 'fasm2/include/win64a.inc'
-include 'Include/sdl3_fasm.inc'
-include 'Templates/part_equates.asm'
+global main
+
+%include 'Templates/part_equates.asm'
 gc_linux equ 0
 gc_windows equ 1
 
 ; *** GENERATED EQUATES CODE ***
 ;GC_INSERTIONPOINT_EQUATES
 
-section '.text' code readable executable
+%include 'Include/template_sdl3_win64.inc'
+
+;GC_INSERTIONPOINT_LIBRARY_EXTERN_INCLUDES
+
+section .text
+default rel
 main:
   push	rbp
   mov	rbp, rsp
   mov   [main_rbp], rbp
 
   sub   rsp, 0x20
-  call  [kernel32_GetProcessHeap]
+  call  [kernel32@GetProcessHeap]
   add   rsp, 0x20
   mov	[processHeapHandle], rax
 
@@ -26,7 +28,7 @@ main:
   mov   rdx, currentExeDirChars     ; lpFilename
   mov   r8, 256                     ; nSize
   sub   rsp, 0x20
-  call  [kernel32_GetModuleFileNameA]
+  call  [kernel32@GetModuleFileNameA]
   add   rsp, 0x20
   mov	rcx, currentExeDirChars
   call	StringLength    ; rax stringlength
@@ -54,7 +56,7 @@ assert_exitpoint:
   mov	rsp, rbp
   mov   rcx, 0
   sub   rsp, 0x20
-  call  [kernel32_ExitProcess]
+  call  [kernel32@ExitProcess]
   add   rsp, 0x20
   pop	rbp
   ret
@@ -65,15 +67,15 @@ assert_exitpoint:
 ; *** END PROCEDURES ***
 
 
-include 'Templates/part_string.asm'
-include 'Templates/part_utils.asm'
-include 'Templates/part_hardcoded_library.asm'
+%include 'Templates/part_string_win64.asm'
+%include 'Templates/part_utils.asm'
+%include 'Templates/part_hardcoded_library_win64.asm'
 
 
-source@_f_PlotSprite equ rbp+G_PARAMETER1
-destination@_f_PlotSprite equ rbp+G_PARAMETER2
-width@_f_PlotSprite equ rbp+G_PARAMETER3
-height@_f_PlotSprite equ rbp+G_PARAMETER4
+%define source@_f_PlotSprite rbp+G_PARAMETER1
+%define destination@_f_PlotSprite rbp+G_PARAMETER2
+%define width@_f_PlotSprite rbp+G_PARAMETER3
+%define height@_f_PlotSprite rbp+G_PARAMETER4
 _f_PlotSprite:
 ;rcx = source
 ;rdx = destination pixels
@@ -125,11 +127,11 @@ _f_PlotSprite:
   retn  G_STACKSPACE_4_PARAM
 
 
-source@_f_PlotSheetSprite equ rbp+G_PARAMETER1
-destination@_f_PlotSheetSprite equ rbp+G_PARAMETER2
-width@_f_PlotSheetSprite equ rbp+G_PARAMETER3
-height@_f_PlotSheetSprite equ rbp+G_PARAMETER4
-sheetwidth@_f_PlotSheetSprite equ rbp+G_PARAMETER5
+%define source@_f_PlotSheetSprite rbp+G_PARAMETER1
+%define destination@_f_PlotSheetSprite rbp+G_PARAMETER2
+%define width@_f_PlotSheetSprite rbp+G_PARAMETER3
+%define height@_f_PlotSheetSprite rbp+G_PARAMETER4
+%define sheetwidth@_f_PlotSheetSprite rbp+G_PARAMETER5
 _f_PlotSheetSprite:
 ;rcx = source
 ;rdx = destination pixels
@@ -187,7 +189,7 @@ _f_PlotSheetSprite:
   retn  G_STACKSPACE_5_PARAM
 
 
-color@_f_GC_ClearScreenPixels equ rbp+G_PARAMETER1
+%define color@_f_GC_ClearScreenPixels rbp+G_PARAMETER1
 _f_GC_ClearScreenPixels:
   push  rbp
   mov   rbp, rsp
@@ -204,18 +206,7 @@ _f_GC_ClearScreenPixels:
   retn  G_STACKSPACE_1_PARAM
 
 
-section '.idata' import data readable writeable
-  library kernel32,'kernel32.dll', \
-;GC_INSERTIONPOINT_LIBRARIES
-          msvcrt, 'msvcrt.dll'
-
-
-  include 'Include/kernel32_api.inc'
-  include 'Include/msvcrt_api.inc'
-;GC_INSERTIONPOINT_LIBRARY_API_INCLUDES
-
-
-section '.data' data readable writeable
+section .data
 Negation_XMM            db 0,0,0,0,0,0,0,80h
                         db 0,0,0,0,0,0,0,80h
 Negation_XMM32          db 0,0,0,80h,0,0,0,0

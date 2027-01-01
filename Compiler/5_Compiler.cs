@@ -41,7 +41,7 @@ namespace GroundCompiler
 
             // Read the codetemplate
             string linuxExtension = this.session.CompileForLinux ? "_linux" : "";
-            if (this.session.CompileForWindowsNASM) { linuxExtension = "_nasm"; }
+            if (this.session.CompileForWindowsNASM) { linuxExtension = "_win64"; }
             string tmpl = File.ReadAllText($"Templates/{this.CodeTemplateName + linuxExtension}.asm");
 
             // Fill in the blocks in the template

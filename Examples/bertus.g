@@ -2,6 +2,11 @@
 // Game called Bertus. Works on Windows and Linux
 
 #template sdl3
+#library sdl3 sdl3.dll SDL3
+#library sdl3_image sdl3_image.dll SDL3_image
+#library sdl3_mixer SDL3_mixer.dll SDL3_mixer
+
+#include graphics_defines960x560.g
 
 #define SPRITESHEET_WIDTH 256
 #define SPRITESHEET_HEIGHT 256
@@ -15,11 +20,6 @@
 #define SPRITESHEET_BLOCK_BLUE 3
 #define GRID_START_X 250
 #define GRID_START_Y 100
-
-#include graphics_defines960x560.g
-#library sdl3 sdl3.dll SDL3
-#library sdl3_image sdl3_image.dll SDL3_image
-#library sdl3_mixer SDL3_mixer.dll SDL3_mixer
 
 // The positions of the grid:
 //  0,  1,  2,  3,  4,  5,  6

@@ -795,7 +795,7 @@ The usual way to use the C library on both systems:
 ```c
 #linux   #include clib.g
 #linux   #dllalias cruntime clib
-#windows #include msvcrt.g
+#windows #library msvcrt msvcrt.dll
 #windows #dllalias cruntime msvcrt
 
 println(cruntime.cos(0.0));

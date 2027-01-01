@@ -136,13 +136,13 @@ The following templates are avaible:
 See the directory `Templates` for the sourcecode of the templates.
 
 ### Adding a library in Windows
-With the `#library` directive, you can include a library. For instance `#library user32 user32.dll` does 3 things:
+With the `#library` directive, you can include a library which is tied to a Linux Library or Windows DLL. For instance `#library sdl3 sdl3.dll SDL3` does 2 things:
 1. include user32.g into your sourcecode at that location.
-2. insert the user32.dll into the loadtime DLL list of the template.
-3. insert the user32_api.inc into the template.
-Two libraries are automatically included: `msvcrt` and `kernel32`. They cannot be added again. For using them, you need to do `#include msvcrt.g` or `#include kernel32.g`
+2. define the names of the Libraries on Windows and Linux, in this case sdl3.dll and SDL3.
 The following libraries can be seen in examples:
 ```
+#library msvcrt msvcrt.dll
+#library kernel32 kernel32.dll
 #library user32 user32.dll
 #library comdlg32 comdlg32.dll
 #library gdi32 gdi32.dll
@@ -174,7 +174,7 @@ program that can run on both platforms. You will often see the following constru
 ```
 #linux   #include clib.g
 #linux   #dllalias cruntime clib
-#windows #include msvcrt.g
+#windows #library msvcrt msvcrt.dll
 #windows #dllalias cruntime msvcrt
 ```
 The lines starting with `#linux` will only run on linux, the lines starting with `#windows` only on Windows. This means that the 

@@ -4,13 +4,13 @@
 // The demons walk to you. One bullet is enough to kill a demon, a miss leaves a bullet hole in the wall.
 
 #template raylib
+#library raylib raylib.dll raylib
 
 #include graphics_defines1280x720.g
-#library raylib raylib.dll raylib
 
 #linux   #include clib.g
 #linux   #dllalias cruntime clib
-#windows #include msvcrt.g
+#windows #library msvcrt msvcrt.dll
 #windows #dllalias cruntime msvcrt
 
 // MAP_SCALE is the size of a map pixel in the minimap, MAP_MARGIN is the distance to the window border.

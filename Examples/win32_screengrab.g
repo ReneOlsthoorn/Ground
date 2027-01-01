@@ -1,10 +1,10 @@
 
 #template console
 
+#library msvcrt msvcrt.dll
+#library kernel32 kernel32.dll
 #library user32 user32.dll
 #library gdi32 gdi32.dll
-#include msvcrt.g
-
 
 class Bitmap {			//sizeof: 32 bytes
     i32 bmType;
@@ -66,7 +66,7 @@ function Screengrab() {
 
     Bitmap bmp;
 	zero(bmp);
-    gdi32.GetObject(hBitmap, sizeof(Bitmap), bmp);
+    gdi32.GetObjectA(hBitmap, sizeof(Bitmap), bmp);
 	println("Bitmap bmWidth:" + bmp.bmWidth);
 
 	int bmpSize = width*height*4;

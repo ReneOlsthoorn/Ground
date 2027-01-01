@@ -2,6 +2,9 @@
 // Game called Bertus. Works on Windows and Linux
 
 #template raylib
+#library raylib raylib.dll raylib
+
+#include graphics_defines960x560.g
 
 #define SPRITESHEET_ACTOR_WIDTH 32
 #define SPRITESHEET_ACTOR_HEIGHT 32
@@ -13,9 +16,6 @@
 #define SPRITESHEET_BLOCK_BLUE 3
 #define GRID_START_X 250
 #define GRID_START_Y 100
-
-#include graphics_defines960x560.g
-#library raylib raylib.dll raylib
 
 int frameCount = 0;
 int level = 1;

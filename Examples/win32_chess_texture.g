@@ -1,6 +1,6 @@
 
 ptr surface = sdl3_image.IMG_Load("image/chess/board.png");
-if (surface == null) { user32.MessageBox(null, "The file cannot be found!", "Message", g.MB_OK); return; }
+if (surface == null) { user32.MessageBoxA(null, "The file cannot be found!", "Message", g.MB_OK); return; }
 ptr convertedSurface = sdl3.SDL_ConvertSurface(surface, g.SDL_PIXELFORMAT_ARGB8888);
 ptr texture = sdl3.SDL_CreateTextureFromSurface(renderer, convertedSurface);
 sdl3.SDL_SetTextureScaleMode(texture, g.SDL_SCALEMODE_NEAREST);

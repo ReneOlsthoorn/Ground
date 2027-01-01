@@ -1,35 +1,38 @@
-format pe64 console
-entry start
-stack 80000h, 80000h      ; reserve 512k stack virtual space, allocate 512k at startup. So 512k stack is available.
 
-include 'fasm2/include/win64a.inc'
-include 'Templates/part_equates.asm'
+global main
+
+%include 'Templates/part_equates.asm'
 gc_linux equ 0
 gc_windows equ 1
 
 ; *** GENERATED EQUATES CODE ***
 ;GC_INSERTIONPOINT_EQUATES
 
-section '.text' code readable executable
-start:
+%include 'Include/template_console_win64.inc'
+
+;GC_INSERTIONPOINT_LIBRARY_EXTERN_INCLUDES
+
+section .text
+default rel
+main:
   push	rbp
   mov	rbp, rsp
   mov   [main_rbp], rbp
 
-  mov   rcx, STD_OUTPUT_HANDLE
+  mov   rcx, KERNEL32_STD_OUTPUT_HANDLE
   sub   rsp, 0x20
-  call  [kernel32_GetStdHandle]
+  call  [kernel32@GetStdHandle]
   add   rsp, 0x20
   mov	[GetStdHandle_outputhandle], rax
 
-  mov   rcx, STD_INPUT_HANDLE
+  mov   rcx, KERNEL32_STD_INPUT_HANDLE
   sub   rsp, 0x20
-  call  [kernel32_GetStdHandle]
+  call  [kernel32@GetStdHandle]
   add   rsp, 0x20
   mov	[GetStdHandle_inputhandle], rax
 
   sub   rsp, 0x20
-  call  [kernel32_GetProcessHeap]
+  call  [kernel32@GetProcessHeap]
   add   rsp, 0x20
   mov	[processHeapHandle], rax
 
@@ -37,7 +40,7 @@ start:
   mov   rdx, currentExeDirChars     ; lpFilename
   mov   r8, 256                     ; nSize
   sub   rsp, 0x20
-  call  [kernel32_GetModuleFileNameA]
+  call  [kernel32@GetModuleFileNameA]
   add   rsp, 0x20
   mov	rcx, currentExeDirChars
   call	StringLength    ; rax stringlength
@@ -65,7 +68,7 @@ assert_exitpoint:
   mov	rsp, rbp
   mov   rcx, 0
   sub   rsp, 0x20
-  call  [kernel32_ExitProcess]
+  call  [kernel32@ExitProcess]
   add   rsp, 0x20
   pop	rbp
   ret
@@ -75,7 +78,7 @@ assert_exitpoint:
 ;GC_INSERTIONPOINT_PROCEDURES
 ; *** END PROCEDURES ***
 
-
+%define PrintScreenStringDefined 1
 PrintScreenString:
 ;input rax: pointer to string
   push	r8
@@ -91,7 +94,7 @@ PrintScreenString:
   mov	r8, rax                          ; nNumberOfBytesToWrite
   lea   r9, [ResultBytesWritten]         ; lpNumberOfBytesWritten
   mov   qword [rsp+0x20], 0              ; lpOverlapped = NULL
-  call  [kernel32_WriteFile]
+  call  [kernel32@WriteFile]  
   add   rsp, 0x30
 
   pop   rcx
@@ -107,29 +110,18 @@ ReadChar:
   mov   r8, 1                           ; nNumberOfBytesToRead
   lea   r9, [ResultBytesRead]           ; lpNumberOfBytesRead
   mov   qword [rsp+0x20], 0             ; lpOverlapped = NULL
-  call  [kernel32_ReadFile]
+  call  [kernel32@ReadFile]  
   add   rsp, 0x30
   pop	rbp
   ret
 
-include 'Templates/part_string.asm'
-include 'Templates/part_utils.asm'
-include 'Templates/part_hardcoded_library.asm'
+
+%include 'Templates/part_string_win64.asm'
+%include 'Templates/part_utils.asm'
+%include 'Templates/part_hardcoded_library_win64.asm'
 
 
-
-section '.idata' import data readable writeable
-  library kernel32,'kernel32.dll', \
-;GC_INSERTIONPOINT_LIBRARIES
-          msvcrt, 'msvcrt.dll'
-
-  include 'Include/kernel32_api.inc'
-  include 'Include/msvcrt_api.inc'
-;GC_INSERTIONPOINT_LIBRARY_API_INCLUDES
-
-
-
-section '.data' data readable writeable
+section .data
 Negation_XMM            db 0,0,0,0,0,0,0,80h
                         db 0,0,0,0,0,0,0,80h
 Negation_XMM32          db 0,0,0,80h,0,0,0,0

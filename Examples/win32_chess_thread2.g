@@ -137,10 +137,10 @@ function InsertMoves() {
 
 function Thread2StockFish() {
     kernel32.CreatePipe(&hStdOutRead, &hStdOutWrite, &sa, 0);
-    kernel32.SetHandleInformation(hStdOutRead, g.kernel32_HANDLE_FLAG_INHERIT, 0);
+    kernel32.SetHandleInformation(hStdOutRead, g.HANDLE_FLAG_INHERIT, 0);
 
     kernel32.CreatePipe(&hStdInRead, &hStdInWrite, &sa, 0);
-    kernel32.SetHandleInformation(hStdInWrite, g.kernel32_HANDLE_FLAG_INHERIT, 0);
+    kernel32.SetHandleInformation(hStdInWrite, g.HANDLE_FLAG_INHERIT, 0);
 
     si.dwFlags = g.STARTF_USESTDHANDLES;
     si.hStdOutput = hStdOutWrite;
@@ -148,7 +148,7 @@ function Thread2StockFish() {
     si.hStdInput = hStdInRead;
 
 	string exePath = "stockfish.exe";
-	bool waarde = kernel32.CreateProcessA(exePath, null, null, null, true, g.kernel32_CREATE_NO_WINDOWS, null, null, &si, &pi);
+	bool waarde = kernel32.CreateProcessA(exePath, null, null, null, true, g.CREATE_NO_WINDOWS, null, null, &si, &pi);
 
 	if not (waarde) {
 		StatusRunning = false;
