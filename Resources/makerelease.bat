@@ -65,7 +65,6 @@ call :compileExample snippet_squares_sdl3.g
 call :compileExample sudoku_solver.g
 call :compileExample retrovm_smoothscroller.g
 call :compileExample win32_screengrab.g
-call :compileExample win32_chess.g
 call :compileExample unittests.g
 
 del /Q /F GroundCompiler.pdb
