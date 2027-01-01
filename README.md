@@ -80,8 +80,8 @@ The mode7_optimized is the optimized version and has an innerloop of 1ms.
 <img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Mode7.png?raw=true" width="500" /><br/>
 </p>
 
-### Cause of Ground
-Your Windows PC has a treasure inside it: a CPU which can execute code incredibly fast using a language called `x86-64` 
+### Ground Cause
+Your PC has a treasure: a CPU which can execute code incredibly fast using a language called `x86-64` 
 assembly. It has approx. 774 different instructions. Are you familiar with them?  
 For instance "sqrtsd", which does a floating point square root calculation. Did you ever use it?  
 While learning the Amiga Protracker format, I found C# code that could read a mod file. It does the necessary BigEndian 
@@ -95,10 +95,10 @@ In x86-64, this functionality is done with one statement:
 ```
 bswap eax
 ```
-Does `Kotlin`, `Java` or `C#` allow you to insert x86-64 assembly? ... No.  
-Surely the lowlevel `C/C++` will allow you to use `bswap`? ... Also not.  
+Does `Kotlin`, `Java` or `C#` allow you to insert x86-64 assembly? ... No ...  
+Surely the lowlevel `C/C++` will allow you to use `bswap`? ... No ...  
 The modern software industry has turned it's back on high performance computing. According to them native assemblies
-are dangerous!  
+are dangerous.  
 In modernity, security is prevalent above performance. "Write once, run anywhere" is the mantra. It cripples, however. 
 Your PC is specific. Use these specifics to get the maximum performance!
 
@@ -116,7 +116,7 @@ is also possible as can be seen in the sudoku.g example. See the `win32_chess.g`
 High performance computing also includes the Graphics Processing Unit(GPU) with its many cores. Ground uses `raylib`
 to compile and execute GPU shaders. For graphics effects that calculate every pixel on the screen, you best use GPU 
 shaders. The CPU is fast enough to do the work, but the memory bus delay is the bottleneck. 
-See the [snippet_circles](https://github.com/ReneOlsthoorn/Ground/blob/master/Examples/snippet_circles.g) example, which
+See the [snippet_circles](https://github.com/ReneOlsthoorn/Ground/blob/master/Examples/snippet_circles_sdl3.g) example, which
 is an effect done with the CPU. For that example to run smoothly, I had to precalculate values and delegate the workload 
 to 3 threads. That kind of plumbing code makes the simple effect hard to read.  
 Now look at [gpu_circles](https://github.com/ReneOlsthoorn/Ground/blob/master/Examples/gpu_circles.g) example, which is the 
@@ -132,7 +132,7 @@ The following templates are avaible:
 * `#template console` This is the default and will open a console window.
 * `#template sdl3` This will automatically include SDL3 assembly defines in the generated code. Specific template for SDL3.
 * `#template raylib` Specific template for raylib. See `gpu_circles.g` for example.
-* `#template retrovm` Template that works similarly to the C-64 VIC-II. It redraws the screen every frame and has several video modes. See `smoothscroller.g` for example.
+* `#template retrovm` Template that works similarly to the C-64 VIC-II. It redraws the screen every frame and has several video modes. See `retrovm_smoothscroller.g` for example.
 See the directory `Templates` for the sourcecode of the templates.
 
 ### Adding a library in Windows
@@ -240,7 +240,7 @@ The MSVCRT is available on all Windows versions since Windows XP. It is also a K
 so that will be the future.
 
 ### Some remarks
-* You can only declare Classes at the root level. Inner classes are not supported.
+* You can only declare Classes at the root level. Inner classes are not supported. Also using functions within functions are not recommended. It slows the code down.
 * To clean up your code, methods and variables can be easily stored in a separate file that you include in the main sourcefile.
 * During development of your shader, use the `console` template to be able to see the logging of the GLSL compiler. Also don't use fullscreen, because in the case your code crashes the desktop is not restored.
 * At this moment, Ground does not support namespaces, so use a prefix in front of your classname when you reuse the class in different projects.
@@ -459,14 +459,13 @@ to choose from these days. C#, Java, Smalltalk, Pharo and Python can be skipped 
 So, now you understand why `Ground` is necessary :-)  
 There is only one CPU in your PC. Get a grip on it and let it dance!
 
-
 ### State of Ground : Alpha
 The Ground language is `Alpha`, so do not use the language if you look for a stable language.
 Ground is created to facilitate high performance code. Ground will always be Alpha!
 
 ### Write your own Programming Language!
 The choices made in Ground might not be to your liking. Perhaps you want to use Go as the implementation language or 
-support an other OS. Why not write your own language? Use the lexer from this compiler or borrow some code 
+support a different OS. Why not write your own language? Use the lexer from this compiler or borrow some code 
 generation constructs. It might be less work than you think.  
 
 ### Ground is an Ode to the old x86-64 Windows PC
@@ -500,7 +499,7 @@ You can use a third-party tool as such as [O&O ShutUp10++](https://www.oo-softwa
 and Recall. However, with each new update, the settings can be turned on again. The whole situation is a shame, 
 because Windows has such a great history. Users don't want to fight their OS.  
 Microsoft plans to make Windows an agentic AI OS and forces users to give up anonymity with a required microsoft 
-account login. This is on purpose.  
+account login. This is done on purpose.  
 Microsoft promotes subscription based computing. They have large investments in their 500+ datacenters. These 
 datacenters must be paid for with Azure, AI or remote gaming subscriptions.  
 Microsoft is pushing their services like Xbox Game Pass, Cloud storage Onedrive, AI Copilot, Microsoft Edge 
@@ -521,7 +520,9 @@ that Windows 11 requires will be looking for a new OS.
 ### My move to Linux / Manjaro
 If you read this document, you'll notice that I'm grateful for the past of Windows, but was highly frustrated by the state 
 in 2026. As a result, in July 2026 I gave Linux a try and that exceeded my expectations. At this moment I use Manjaro, a stable 
-OS that is able to run Steam. It is derived from Arch which offers rolling releases.
+OS that is able to run Steam. It is derived from Arch which offers rolling releases.  
+Linux also has problems. There are 450+ active linux distros. So, creating an executable for `Linux` cannot be done. It would 
+not work on most Linux distros.
 
 ### Support for NASM
 A thing to note is that `NASM` cannot force the use of a specific function in a specific shared library. On Linux, when a dynamically 
@@ -534,39 +535,50 @@ On Windows, we want to specifically call a function on a specific DLL. Therefore
 Next, the COFF object file is modified so the function is turned into `DLL:Function` and that format is understood by `GoLink` to 
 automatically be linked. So, no need for `LIB` files. Also you don't need large API definition lists in Ground anymore.  
 Downside of this is that while linking you need a library that has the same name as the library in Ground. For instance, having a library
-in Ground called xmp will need a xmp.dll in the compilation directory. In `LoadResourcesWindows.bat` there is a part dedicated to 
-copying several DLLs for this requirement.  
+in Ground called xmp will need a xmp.dll in the compilation directory. However, the GoLink linker will use the original DLL name 
+when generating the .EXE, so during runtime the libxmp.dll must be available. In `LoadResourcesWindows.bat` there is a part dedicated to 
+copying several DLLs for this requirement. I hope to solve these problems in the future.  
 
-### General future direction of Ground
+### Future direction of Ground
 Raylib can play .xm module music, play samples at a certain pitch and has support for shaders. SDL3 is also a good library, but
 has less features out of the box. So raylib will be the default game programming library, Linux will be the default OS and NASM
 the default assembler.
 
-### Expert Programming Advise
+### General Expert Programming Advise
 Local executables are pushed out, because A.I. can reverse engineer them and companies do not want that.  
 So, HTML, CSS, Javascript & Typescript, WebAssemblies and WebGL seems to be the future.  
-A.I. will dominate programming and when it needs to generate high performance code, it will probably use C/C++ and 
-assembly.
+A.I. will dominate programming and when it creates high performance code it will generate C/C++ or assembly itself. I see no 
+room for `Ground` in that scenario.
 
-### RetroVM: Smoothscroller
+### Corridor Shooter
 <p align="center">
-<img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Smoothscroller.jpg?raw=true" width="500" /><br/>
-Scrolling is always good. Bouncing objects done with the Box2d Physics engine. Done with the retrovm template.</p>
+<img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Corridor_Shooter.jpg?raw=true" width="500" /><br/>
+Keep alive!</p>
+
+### The Bertus game
+<p align="center">
+<img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Bertus.gif?raw=true" width="491" /><br/>
+Try to beat the 4 levels!</p>
+
+### Pinball
+<p align="center">
+<img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Pinball.jpg?raw=true" height="500" /><br/>
+To bump the machine, press [Space].</p>
+
+### Racer
+<p align="center">
+<img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Racer.gif?raw=true" width="500" /><br/>
+Motor racing game. Avoid the other motor racers.</p>
 
 ### Jump
 <p align="center">
 <img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Jump.gif?raw=true" width="500" /><br/>
 Jump on the platforms. 3D starfield background.</p>
 
-### Corridor Shooter
+### RetroVM: Smoothscroller
 <p align="center">
-<img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Corridor_Shooter.jpg?raw=true" width="500" /><br/>
-Stay alive!</p>
-
-### Pinball
-<p align="center">
-<img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Pinball.jpg?raw=true" height="500" /><br/>
-To bump the machine, press [Space].</p>
+<img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Smoothscroller.jpg?raw=true" width="500" /><br/>
+Scrolling is always good. Bouncing objects done with the Box2d Physics engine. Done with the retrovm template.</p>
 
 ### Game Of Life
 <p align="center">
@@ -577,11 +589,6 @@ Watch the Game Of Life patterns blow up! The current version has 20 different pa
 <p align="center">
 <img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Fire.gif?raw=true" width="500" /><br/>
 The retro PC demo effect.</p>
-
-### The Bertus game
-<p align="center">
-<img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Bertus.gif?raw=true" width="491" /><br/>
-Try to beat the 4 levels!</p>
 
 ### Classic Snake game
 <p align="center">
@@ -603,11 +610,6 @@ Solve 30 lines to complete.</p>
 <img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Mode7.png?raw=true" width="500" /><br/>
 125 codelines that visually prove that depth is a division.
 </p>
-
-### Racer
-<p align="center">
-<img src="https://github.com/ReneOlsthoorn/Ground/blob/master/Misc/Ground_Racer.gif?raw=true" width="500" /><br/>
-Motor racing game. Avoid the other motor racers.</p>
 
 ### Bugs
 <p align="center">
@@ -718,7 +720,8 @@ Tempo Typen</p>
 2026.09: Problems with Soloud(crashes) and Mikmod(very slow) on Linux. Now using SDL3_mixer for playing a mod. Some examples made working for Linux (`Manjaro` in my case).  
 2026.10: Continued to work on the `System V AMD64 ABI`. Move to `NASM` for Linux. Removed Soloud.  
 2026.11: Upgraded Windows assembler to `FASM 2`. Refactored FunctionCall. New keyword: `volatile`. Use it to prevent the optimizer from removing your variable.  
+2026.12: A.I. has landed on the Ground.  
 2026.12: Peephole optimizations added. The results are great! Replaced Chipmunk with Box2d due to a freeze issue with the MSYS2 and Linux Chipmunk DLLs.  
-2026.12: A.I. landed on the Ground. Many examples converted to raylib with it. I never got a shader to work in SDL3, but A.I. could do it. Great! Now using Libxmp to get the mod pattern position.  
+2026.12: Many examples converted to raylib with it. Now using Libxmp to get the mod pattern position.  
 2026.12: Pinball added. Moved to `NASM` on Windows. Included GoLink, a free linker which does not need `.lib` files, but looks in the DLLs for the functions to link.  
 2026.12: Corridor Shooter added.  

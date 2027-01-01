@@ -1,10 +1,10 @@
 # The Ground Programming Language: a manual
 
-Dec 24, 2026
+Dec, 2026
 
 Ground is a small, C-like language that compiles straight to x86-64 machine code for Windows and Linux. It is built for programs that draw and move things: games, demos and pixel effects. It also lets you drop down to assembly whenever you want.
 
-This manual assumes you have programmed a little before. Every complete example was compiled and run on Linux with the compiler source as it stood on the date above, and the output shown is what they printed. Windows-specific notes come from reading the compiler source and were not run.
+This manual assumes you have programmed before. Every complete example was compiled and run on Linux with the compiler source as it stood on the date above.
 
 ## 1. Getting started
 
@@ -13,22 +13,15 @@ This manual assumes you have programmed a little before. Every complete example 
 |  | Linux | Windows |
 | --- | --- | --- |
 | Build the compiler | .NET SDK (the project targets .NET 11) | .NET SDK (the project targets .NET 11) |
-| Assembler | `nasm` on the path | `fasm2\fasm2.cmd` in the folder you compile from |
-| Linker | `gcc` | none, the assembler writes the .exe |
+| Assembler | `nasm` on the path | `nasm\nasm.exe` in the folder you compile from |
+| Linker | `gcc` | `golink\GoLink.exe` in the folder you compile from |
 | Graphics programs | SDL3 or raylib installed | `sdl3.dll` or `raylib.dll` next to the .exe |
 
 ### Build the compiler
 
-Run this in the folder that holds `GroundCompiler.csproj`:
+Open the GroundCompiler.slnx in your favorite IDE, like Passenger, Rider or Visual Studio.
 
-```bash
-dotnet build -c Release -p:SolutionDir=$PWD/
-cd bin/Release
-```
-
-The compiler looks for its `Templates` and `Include` folders in the current directory, so compile from `bin/Release`, where the build puts copies of both. With an older SDK, change `TargetFramework` in the project file first. This manual was tested with .NET 10 that way.
-
-### Hello, world
+### "Hello, world" also compilable in commandline
 
 Save this as `hello.g` in `bin/Release`:
 
