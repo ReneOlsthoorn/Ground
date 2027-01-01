@@ -10,7 +10,7 @@
 #define TEXT_FONTSIZE 20
 #define TEXT_LINEHEIGHT 20
 
-raylib.InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "3D");
+raylib.InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Amiga balls");
 raylib.SetTargetFPS(60);
 
 raylib_Texture2D ballTexture = raylib.LoadTexture(GC_CurrentExeDir + "/image/3balls_32.png");
