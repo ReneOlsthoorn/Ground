@@ -1,7 +1,5 @@
 @echo off
 
-
-rem del /Q /F fasm2.zip
 del /Q /F libbox2d.tar.zst
 del /Q /F libcglm.tar.zst
 del /Q /F libgcc.tar.zst
@@ -15,6 +13,7 @@ del /Q /F sdl3-mixer.tar.zst
 del /Q /F stockfish.zip
 del /Q /F zstd.exe
 del /Q /F zstd-win64.zip
+del /Q /F nasm\ndisasm.exe
 
 
 call :compileExample bertus.g
