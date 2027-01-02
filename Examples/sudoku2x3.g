@@ -157,10 +157,10 @@ function GeneratePuzzle() {
 
 
 /*   Drawing   */
-// Every box has its own frame: 13 characters wide and 5 high. The board is 2 boxes wide and 3 boxes high.
-#define BOX_WIDTH 13
+// Every box has its own frame: 7 characters wide and 5 high. The board is 2 boxes wide and 3 boxes high.
+#define BOX_WIDTH 7
 #define BOX_HEIGHT 5
-#define BOARD_X 27		// (80 - 2*13) / 2
+#define BOARD_X 33		// (80 - 2*7) / 2
 #define BOARD_Y 15		// (45 - 3*5) / 2
 // Colors: the high 4 bits are the background, the low 4 bits the foreground. See ScreenColorPalette.
 #define COLOR_TEXT 0x6e
@@ -186,22 +186,52 @@ function PrintCentered(int y, int color, string text) {
 }
 
 function CellScreenX(int col) : int {
-	return BOARD_X + ((col / BOX_COLUMNS) * BOX_WIDTH) + 2 + ((col % BOX_COLUMNS) * 4);
+	return BOARD_X + ((col / BOX_COLUMNS) * BOX_WIDTH) + 1 + ((col % BOX_COLUMNS) * 2);
 }
 
 function CellScreenY(int row) : int {
 	return BOARD_Y + ((row / BOX_ROWS) * BOX_HEIGHT) + 1 + ((row % BOX_ROWS) * 2);
 }
 
+function ChangeChar(ptr strPtr, int orgValue, int newValue) asm {
+  push	rdi
+  push	rdx
+  push	rcx
+  mov	rdi, [strPtr@ChangeChar]
+  mov	rcx, [orgValue@ChangeChar]
+  mov	rdx, [newValue@ChangeChar]
+.loop:
+  mov   al, [rdi]
+  test  al, al      ; End of string?
+  jz    .done
+  cmp   al, cl
+  jne   .next
+  mov   [rdi], dl   ; Replace character
+.next:
+  inc	rdi
+  jmp	.loop
+.done:
+  pop	rcx
+  pop	rdx
+  pop	rdi
+}
+
 function DrawBoard() {
+	byte[] topLine =    [ 174, 158, 159, 158, 159, 158, 175, 0 ];
+	byte[] middleLine = [ 156, 155, 139, 155, 139, 155, 157, 0 ];
+	byte[] numberLine = [ 153, ' ', '|', ' ', '|', ' ', 154, 0 ];
+	byte[] bottomLine = [ 171, 173, 170, 173, 170, 173, 172, 0 ];
+
 	for (boxY in 0 ..< 3) {
 		for (boxX in 0 ..< 2) {
 			int left = BOARD_X + (boxX * BOX_WIDTH);
 			int top = BOARD_Y + (boxY * BOX_HEIGHT);
 			gc.rectfill(g.[screencolor_p] + (top * SCREEN_TEXTCOLUMNS) + left, BOX_WIDTH, BOX_HEIGHT, SCREEN_TEXTCOLUMNS, COLOR_FRAME);
-			PrintAt(left + 1, top + 1, COLOR_TEXT, "   |   |   ");
-			PrintAt(left + 1, top + 2, COLOR_TEXT, "---+---+---");
-			PrintAt(left + 1, top + 3, COLOR_TEXT, "   |   |   ");
+			PrintAt(left, top, COLOR_TEXT, topLine);
+			PrintAt(left, top + 1, COLOR_TEXT, numberLine);
+			PrintAt(left, top + 2, COLOR_TEXT, middleLine);
+			PrintAt(left, top + 3, COLOR_TEXT, numberLine);
+			PrintAt(left, top + 4, COLOR_TEXT, bottomLine);
 		}
 	}
 
